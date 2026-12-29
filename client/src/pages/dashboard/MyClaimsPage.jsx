@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Lock, Undo2 } from 'lucide-react';
+import { FileCheck2, Lock, Undo2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import Badge from '../../components/common/Badge';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 import { TableSkeleton } from '../../components/common/Skeleton';
 import EmptyStateIllustration from '../../components/illustrations/EmptyStateIllustration';
+import ClaimReceiptModal from '../../components/items/ClaimReceiptModal';
+import ClaimTimeline from '../../components/items/ClaimTimeline';
 import { useAuth } from '../../context/AuthContext';
 import { claimService } from '../../services/portalServices';
 import { formatDate, getErrorMessage, resolveImageUrl } from '../../utils/formatters';
@@ -22,6 +24,7 @@ export default function MyClaimsPage() {
   const [loading, setLoading] = useState(true);
   const [withdrawTarget, setWithdrawTarget] = useState(null);
   const [withdrawing, setWithdrawing] = useState(false);
+  const [receiptClaimId, setReceiptClaimId] = useState(null);
 
   const loadClaims = useCallback(async () => {
     try {
@@ -131,16 +134,28 @@ export default function MyClaimsPage() {
                     </p>
                   </div>
 
-                  {claim.status === 'pending' && (
-                    <button
-                      type="button"
-                      onClick={() => setWithdrawTarget(claim)}
-                      className="btn-secondary shrink-0 px-3 py-2 text-xs"
-                    >
-                      <Undo2 className="h-3.5 w-3.5" />
-                      Withdraw Claim
-                    </button>
-                  )}
+                  <div className="flex flex-wrap gap-2">
+                    {claim.status === 'approved' && (
+                      <button
+                        type="button"
+                        onClick={() => setReceiptClaimId(claim._id)}
+                        className="btn-emerald shrink-0 px-3 py-2 text-xs"
+                      >
+                        <FileCheck2 className="h-3.5 w-3.5" />
+                        Download Receipt
+                      </button>
+                    )}
+                    {claim.status === 'pending' && (
+                      <button
+                        type="button"
+                        onClick={() => setWithdrawTarget(claim)}
+                        className="btn-secondary shrink-0 px-3 py-2 text-xs"
+                      >
+                        <Undo2 className="h-3.5 w-3.5" />
+                        Withdraw Claim
+                      </button>
+                    )}
+                  </div>
                 </div>
 
                 <div className="mt-4 rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5 text-xs dark:border-slate-800 dark:bg-slate-800/40">
@@ -165,6 +180,8 @@ export default function MyClaimsPage() {
                     Administrator Remarks: {claim.adminNotes}
                   </p>
                 )}
+
+                <ClaimTimeline claim={claim} />
               </div>
             ))}
           </div>
@@ -216,6 +233,12 @@ export default function MyClaimsPage() {
         title="Withdraw Ownership Claim"
         message="Are you sure you want to withdraw this pending ownership claim?"
         confirmText="Withdraw Claim"
+      />
+
+      <ClaimReceiptModal
+        isOpen={Boolean(receiptClaimId)}
+        onClose={() => setReceiptClaimId(null)}
+        claimId={receiptClaimId}
       />
     </div>
   );
