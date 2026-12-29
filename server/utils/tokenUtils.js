@@ -36,6 +36,7 @@ export function sendAuthToken(user, statusCode, res, message = 'Authenticated su
     phone: user.phone,
     bio: user.bio,
     avatarColor: user.avatarColor,
+    avatarImage: user.avatarImage || '',
     isActive: user.isActive,
     preferences: user.preferences,
     createdAt: user.createdAt,

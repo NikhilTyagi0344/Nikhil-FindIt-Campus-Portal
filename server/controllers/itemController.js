@@ -2,12 +2,15 @@ import Item from '../models/Item.js';
 import User from '../models/User.js';
 import Claim from '../models/Claim.js';
 import Bookmark from '../models/Bookmark.js';
+import ListingFlag from '../models/ListingFlag.js';
+import { ITEM_CATEGORIES, ITEM_EXPIRY_DAYS, CAMPUS_LOCATIONS } from '../config/constants.js';
 import { AppError } from '../middleware/errorMiddleware.js';
 import { deleteUploadedFile } from '../middleware/uploadMiddleware.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
-import { findSmartMatches } from '../utils/smartMatcher.js';
+import { findDuplicateCandidates, findSmartMatches } from '../utils/smartMatcher.js';
 import { logActivity } from '../utils/activityLogger.js';
 import { createBulkNotifications, createNotification } from '../utils/notificationService.js';
+import { buildPaginationMeta, parsePagination } from '../utils/pagination.js';
 
 function escapeRegex(value = '') {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -28,13 +31,24 @@ export const getItems = asyncHandler(async (req, res) => {
     dateFrom,
     dateTo,
     sort = 'newest',
-    page = 1,
-    limit = 12,
+    includeExpired = 'false',
   } = req.query;
 
   const filter = {
     approvalStatus: 'approved',
   };
+
+  if (includeExpired !== 'true') {
+    filter.$and = [
+      {
+        $or: [
+          { status: 'returned' },
+          { expiresAt: { $gt: new Date() } },
+          { expiresAt: { $exists: false } },
+        ],
+      },
+    ];
+  }
 
   if (type && ['lost', 'found'].includes(type)) filter.type = type;
   if (category && category !== 'all') filter.category = category;
@@ -54,14 +68,21 @@ export const getItems = asyncHandler(async (req, res) => {
 
   if (q && q.trim()) {
     const safeRegex = new RegExp(escapeRegex(q.trim()), 'i');
-    filter.$or = [
-      { title: safeRegex },
-      { description: safeRegex },
-      { brand: safeRegex },
-      { colour: safeRegex },
-      { location: safeRegex },
-      { category: safeRegex },
-    ];
+    const keywordQuery = {
+      $or: [
+        { title: safeRegex },
+        { description: safeRegex },
+        { brand: safeRegex },
+        { colour: safeRegex },
+        { location: safeRegex },
+        { category: safeRegex },
+      ],
+    };
+    if (filter.$and) {
+      filter.$and.push(keywordQuery);
+    } else {
+      filter.$or = keywordQuery.$or;
+    }
   }
 
   const sortMap = {
@@ -73,16 +94,14 @@ export const getItems = asyncHandler(async (req, res) => {
   };
   const sortOption = sortMap[sort] || sortMap.newest;
 
-  const pageNum = Math.max(1, Number(page) || 1);
-  const pageSize = Math.min(50, Math.max(1, Number(limit) || 12));
-  const skip = (pageNum - 1) * pageSize;
+  const { page: pageNum, limit: pageSize, skip } = parsePagination(req.query, 12, 50);
 
   const [items, total] = await Promise.all([
     Item.find(filter)
       .sort(sortOption)
       .skip(skip)
       .limit(pageSize)
-      .populate('reportedBy', 'name department avatarColor studentId')
+      .populate('reportedBy', 'name department avatarColor avatarImage studentId')
       .lean(),
     Item.countDocuments(filter),
   ]);
@@ -104,12 +123,7 @@ export const getItems = asyncHandler(async (req, res) => {
   res.status(200).json({
     success: true,
     items: enrichedItems,
-    pagination: {
-      total,
-      page: pageNum,
-      limit: pageSize,
-      totalPages: Math.max(1, Math.ceil(total / pageSize)),
-    },
+    pagination: buildPaginationMeta(total, pageNum, pageSize),
   });
 });
 
@@ -509,6 +523,7 @@ export const deleteItem = asyncHandler(async (req, res) => {
   await Promise.all([
     Bookmark.deleteMany({ item: item._id }),
     Claim.deleteMany({ item: item._id }),
+    ListingFlag.deleteMany({ item: item._id }),
     item.deleteOne(),
   ]);
 
@@ -526,5 +541,195 @@ export const deleteItem = asyncHandler(async (req, res) => {
   res.status(200).json({
     success: true,
     message: 'Report deleted permanently.',
+  });
+});
+
+/**
+ * Returns live keyword autocomplete suggestions across approved campus items,
+ * brands, categories, and campus zones.
+ */
+export const getSearchSuggestions = asyncHandler(async (req, res) => {
+  const raw = String(req.query.q || '').trim();
+  if (raw.length < 2) {
+    return res.status(200).json({ success: true, suggestions: [] });
+  }
+
+  const safeRegex = new RegExp(escapeRegex(raw), 'i');
+  const matchingItems = await Item.find({
+    approvalStatus: 'approved',
+    $or: [{ title: safeRegex }, { brand: safeRegex }, { colour: safeRegex }],
+  })
+    .select('title type category brand location')
+    .sort({ viewsCount: -1, createdAt: -1 })
+    .limit(6)
+    .lean();
+
+  const suggestions = [];
+  const seen = new Set();
+
+  for (const item of matchingItems) {
+    const key = `item:${item.title.toLowerCase()}`;
+    if (!seen.has(key)) {
+      seen.add(key);
+      suggestions.push({
+        label: item.title,
+        kind: 'item',
+        meta: `${item.type.toUpperCase()} • ${item.location}`,
+        itemId: item._id,
+      });
+    }
+  }
+
+  for (const category of ITEM_CATEGORIES) {
+    if (safeRegex.test(category) && !seen.has(`cat:${category}`)) {
+      seen.add(`cat:${category}`);
+      suggestions.push({ label: category, kind: 'category', meta: 'Category Filter' });
+    }
+  }
+
+  for (const loc of CAMPUS_LOCATIONS) {
+    if (safeRegex.test(loc) && !seen.has(`loc:${loc}`)) {
+      seen.add(`loc:${loc}`);
+      suggestions.push({ label: loc, kind: 'location', meta: 'Campus Location' });
+    }
+  }
+
+  return res.status(200).json({
+    success: true,
+    suggestions: suggestions.slice(0, 8),
+  });
+});
+
+/**
+ * Checks a draft lost/found report against active same-type listings to warn
+ * students about potential duplicate posts before submission.
+ */
+export const checkDuplicateListings = asyncHandler(async (req, res) => {
+  const { title = '', type = 'lost', category = '', colour = '', brand = '', location = '', description = '' } =
+    req.body;
+
+  if (String(title).trim().length < 3) {
+    return res.status(200).json({ success: true, duplicates: [] });
+  }
+
+  const sameTypePool = await Item.find({
+    type,
+    approvalStatus: { $ne: 'rejected' },
+    status: { $ne: 'returned' },
+  })
+    .select('title type category colour brand location dateLostOrFound description images approvalStatus status')
+    .sort({ createdAt: -1 })
+    .limit(60)
+    .lean();
+
+  const duplicates = findDuplicateCandidates(
+    { title, type, category, colour, brand, location, description },
+    sameTypePool,
+    60,
+    3
+  );
+
+  return res.status(200).json({ success: true, duplicates });
+});
+
+/**
+ * Extends an item listing's expiration window by +30 days (owner or admin).
+ */
+export const renewItemReport = asyncHandler(async (req, res) => {
+  const item = await Item.findById(req.params.id);
+  if (!item) {
+    throw new AppError('Item report not found.', 404);
+  }
+
+  const isOwner = String(item.reportedBy) === String(req.user._id);
+  const isAdmin = req.user.role === 'admin';
+  if (!isOwner && !isAdmin) {
+    throw new AppError('You do not have permission to renew this report.', 403);
+  }
+
+  if (item.status === 'returned') {
+    throw new AppError('Returned items do not need renewal.', 400);
+  }
+
+  const baseTime = item.expiresAt && item.expiresAt > new Date() ? item.expiresAt.getTime() : Date.now();
+  item.expiresAt = new Date(baseTime + ITEM_EXPIRY_DAYS * 24 * 60 * 60 * 1000);
+  item.renewalCount += 1;
+  item.lastRenewedAt = new Date();
+  await item.save();
+
+  await createNotification({
+    recipient: item.reportedBy,
+    type: 'item_renewed',
+    title: 'Listing Expiry Renewed',
+    message: `Your report "${item.title}" has been extended for another ${ITEM_EXPIRY_DAYS} days.`,
+    relatedItem: item._id,
+  });
+
+  await logActivity({
+    actor: req.user._id,
+    actorName: req.user.name,
+    actorRole: req.user.role,
+    action: 'ITEM_RENEWED',
+    entityType: 'Item',
+    entityId: item._id,
+    details: `Renewed listing "${item.title}" (renewal #${item.renewalCount})`,
+    req,
+  });
+
+  res.status(200).json({
+    success: true,
+    message: `Report renewed for +${ITEM_EXPIRY_DAYS} days.`,
+    item,
+  });
+});
+
+/**
+ * Allows authenticated users to report spam, fake, or inappropriate listings
+ * for administrative moderation.
+ */
+export const flagInappropriateListing = asyncHandler(async (req, res) => {
+  const item = await Item.findById(req.params.id);
+  if (!item) {
+    throw new AppError('Item report not found.', 404);
+  }
+
+  if (String(item.reportedBy) === String(req.user._id)) {
+    throw new AppError('Use Edit or Delete to manage your own report.', 400);
+  }
+
+  const existingFlag = await ListingFlag.findOne({
+    item: item._id,
+    reportedBy: req.user._id,
+  });
+  if (existingFlag) {
+    throw new AppError('You have already flagged this listing for review.', 409);
+  }
+
+  const flag = await ListingFlag.create({
+    item: item._id,
+    reportedBy: req.user._id,
+    reason: req.body.reason,
+    details: req.body.details?.trim() || '',
+  });
+
+  item.flagsCount += 1;
+  item.isFlagged = true;
+  await item.save({ validateBeforeSave: false });
+
+  await logActivity({
+    actor: req.user._id,
+    actorName: req.user.name,
+    actorRole: req.user.role,
+    action: 'LISTING_FLAGGED',
+    entityType: 'Item',
+    entityId: item._id,
+    details: `Flagged listing "${item.title}" for reason: ${req.body.reason}`,
+    req,
+  });
+
+  res.status(201).json({
+    success: true,
+    message: 'Listing reported to campus moderators. Thank you for keeping FindIt safe.',
+    flag,
   });
 });
