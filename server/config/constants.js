@@ -53,6 +53,11 @@ export const ITEM_STATUSES = ['active', 'claimed', 'returned'];
 export const APPROVAL_STATUSES = ['pending', 'approved', 'rejected'];
 export const CLAIM_STATUSES = ['pending', 'approved', 'rejected', 'withdrawn'];
 export const USER_ROLES = ['student', 'admin'];
+export const FEEDBACK_TYPES = ['bug', 'feature', 'recovery_story', 'general'];
+export const FEEDBACK_STATUSES = ['new', 'reviewed', 'resolved'];
+export const FLAG_REASONS = ['spam', 'inappropriate', 'fake', 'duplicate', 'harassment', 'other'];
+export const FLAG_STATUSES = ['open', 'dismissed', 'action_taken'];
+export const ITEM_EXPIRY_DAYS = 30;
 
 export const NOTIFICATION_TYPES = [
   'match_found',
@@ -62,6 +67,9 @@ export const NOTIFICATION_TYPES = [
   'report_approved',
   'report_rejected',
   'item_returned',
+  'item_renewed',
+  'listing_flagged',
+  'feedback_reply',
   'system',
 ];
 
