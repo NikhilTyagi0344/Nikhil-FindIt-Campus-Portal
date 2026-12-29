@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CheckCircle2, Edit3, Eye, PlusCircle, Trash2 } from 'lucide-react';
+import { CheckCircle2, Clock, Edit3, Eye, PlusCircle, RefreshCw, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import Badge from '../../components/common/Badge';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
@@ -8,7 +8,7 @@ import { TableSkeleton } from '../../components/common/Skeleton';
 import EmptyStateIllustration from '../../components/illustrations/EmptyStateIllustration';
 import { useAuth } from '../../context/AuthContext';
 import { itemService } from '../../services/itemService';
-import { formatDate, getErrorMessage, resolveImageUrl } from '../../utils/formatters';
+import { formatDate, getErrorMessage, getExpiryStatus, resolveImageUrl } from '../../utils/formatters';
 
 /**
  * Page 13: My Reports allowing students to filter, edit, mark returned, and delete reports.
@@ -61,6 +61,16 @@ export default function MyReportsPage() {
       toast.error(getErrorMessage(err));
     } finally {
       setActionLoading(false);
+    }
+  };
+
+  const handleRenew = async (itemId) => {
+    try {
+      const res = await itemService.renewItem(itemId);
+      toast.success(res.message);
+      await loadReports();
+    } catch (err) {
+      toast.error(getErrorMessage(err));
     }
   };
 
@@ -142,6 +152,18 @@ export default function MyReportsPage() {
                     <Badge variant={item.type} />
                     <Badge variant={item.approvalStatus} />
                     <Badge variant={item.status} />
+                    {item.status !== 'returned' && (
+                      <span
+                        className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${
+                          getExpiryStatus(item.expiresAt, item.status).isExpiringSoon
+                            ? 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-500/30 dark:bg-amber-950/50 dark:text-amber-200'
+                            : 'border-slate-200 bg-slate-50 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
+                        }`}
+                      >
+                        <Clock className="h-3 w-3" />
+                        {getExpiryStatus(item.expiresAt, item.status).label}
+                      </span>
+                    )}
                     {item.claimsCount > 0 && (
                       <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-[#4F46E5] dark:bg-indigo-500/20 dark:text-indigo-300">
                         {item.claimsCount} claim(s)
@@ -171,6 +193,13 @@ export default function MyReportsPage() {
                 </Link>
                 {item.status !== 'returned' && (
                   <>
+                    <button
+                      type="button"
+                      onClick={() => handleRenew(item._id)}
+                      className="btn-secondary px-3 py-2 text-xs text-[#4F46E5]"
+                    >
+                      <RefreshCw className="h-3.5 w-3.5" /> Renew
+                    </button>
                     <Link to={`/items/${item._id}/edit`} className="btn-secondary px-3 py-2 text-xs">
                       <Edit3 className="h-3.5 w-3.5" /> Edit
                     </Link>
