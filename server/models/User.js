@@ -66,9 +66,33 @@ const userSchema = new mongoose.Schema(
       type: String,
       default: () => AVATAR_PALETTE[Math.floor(Math.random() * AVATAR_PALETTE.length)],
     },
+    avatarImage: {
+      type: String,
+      default: '',
+    },
     isActive: {
       type: Boolean,
       default: true,
+    },
+    searchHistory: {
+      type: [String],
+      default: [],
+    },
+    savedSearches: {
+      type: [
+        {
+          name: { type: String, trim: true, maxlength: 60 },
+          filters: {
+            q: { type: String, default: '' },
+            type: { type: String, default: 'all' },
+            category: { type: String, default: 'all' },
+            location: { type: String, default: 'all' },
+            status: { type: String, default: 'all' },
+          },
+          createdAt: { type: Date, default: Date.now },
+        },
+      ],
+      default: [],
     },
     preferences: {
       theme: {
