@@ -5,6 +5,9 @@ import {
   CheckCircle2,
   ClipboardCheck,
   FileText,
+  Flag,
+  HardDrive,
+  MessageSquareHeart,
   ShieldCheck,
   Users,
 } from 'lucide-react';
@@ -13,8 +16,11 @@ import AnimatedCounter from '../../components/common/AnimatedCounter';
 import { TableSkeleton } from '../../components/common/Skeleton';
 import AdminAnalyticsPanel from '../../components/admin/AdminAnalyticsPanel';
 import AdminClaimsPanel from '../../components/admin/AdminClaimsPanel';
+import AdminFeedbackPanel from '../../components/admin/AdminFeedbackPanel';
+import AdminFlagsPanel from '../../components/admin/AdminFlagsPanel';
 import AdminLogsPanel from '../../components/admin/AdminLogsPanel';
 import AdminReportsPanel from '../../components/admin/AdminReportsPanel';
+import AdminStoragePanel from '../../components/admin/AdminStoragePanel';
 import AdminStudentsPanel from '../../components/admin/AdminStudentsPanel';
 import { adminService } from '../../services/portalServices';
 import { getErrorMessage } from '../../utils/formatters';
@@ -58,6 +64,9 @@ export default function AdminDashboardPage() {
       icon: ClipboardCheck,
     },
     { id: 'students', label: `Students (${kpis.totalStudents || 0})`, icon: Users },
+    { id: 'flags', label: 'Flagged Listings', icon: Flag },
+    { id: 'feedback', label: 'Feedback Inbox', icon: MessageSquareHeart },
+    { id: 'storage', label: 'Storage Cleanup', icon: HardDrive },
     { id: 'logs', label: 'Activity Logs', icon: Activity },
   ];
 
@@ -163,6 +172,9 @@ export default function AdminDashboardPage() {
       {activeTab === 'reports' && <AdminReportsPanel onRefreshAnalytics={loadAnalytics} />}
       {activeTab === 'claims' && <AdminClaimsPanel onRefreshAnalytics={loadAnalytics} />}
       {activeTab === 'students' && <AdminStudentsPanel />}
+      {activeTab === 'flags' && <AdminFlagsPanel onRefreshAnalytics={loadAnalytics} />}
+      {activeTab === 'feedback' && <AdminFeedbackPanel />}
+      {activeTab === 'storage' && <AdminStoragePanel />}
       {activeTab === 'logs' && <AdminLogsPanel />}
     </div>
   );
