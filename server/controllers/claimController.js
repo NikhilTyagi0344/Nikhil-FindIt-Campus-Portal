@@ -1,9 +1,16 @@
+import crypto from 'crypto';
 import Item from '../models/Item.js';
 import Claim from '../models/Claim.js';
 import { AppError } from '../middleware/errorMiddleware.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { logActivity } from '../utils/activityLogger.js';
 import { createNotification } from '../utils/notificationService.js';
+
+function generateReceiptNumber() {
+  const stamp = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+  const code = crypto.randomBytes(3).toString('hex').toUpperCase();
+  return `FND-${stamp}-${code}`;
+}
 
 /**
  * Submits a private ownership claim against an approved campus item.
@@ -50,6 +57,16 @@ export const createClaim = asyncHandler(async (req, res) => {
     contactPhone: contactPhone?.trim() || req.user.phone || '',
     lostDateApprox: lostDateApprox || null,
     proofImage,
+    receiptNumber: generateReceiptNumber(),
+    timeline: [
+      {
+        status: 'pending',
+        label: 'Claim Submitted',
+        note: 'Private ownership evidence encrypted and queued for Campus Admin verification.',
+        actorName: req.user.name,
+        timestamp: new Date(),
+      },
+    ],
   });
 
   if (item.status === 'active') {
@@ -141,6 +158,13 @@ export const withdrawClaim = asyncHandler(async (req, res) => {
   }
 
   claim.status = 'withdrawn';
+  claim.timeline.push({
+    status: 'withdrawn',
+    label: 'Claim Withdrawn',
+    note: 'Withdrawn by student prior to admin verification.',
+    actorName: req.user.name,
+    timestamp: new Date(),
+  });
   await claim.save();
 
   // Revert item back to active if no other pending claims remain.
@@ -192,4 +216,42 @@ export const getClaimById = asyncHandler(async (req, res) => {
   }
 
   res.status(200).json({ success: true, claim });
+});
+
+/**
+ * Generates an official structured handover receipt for approved ownership claims.
+ */
+export const getClaimReceipt = asyncHandler(async (req, res) => {
+  const claim = await Claim.findById(req.params.id)
+    .populate('item', 'title type category colour brand location handoverLocation dateLostOrFound')
+    .populate('claimant', 'name email studentId department phone')
+    .populate('reviewedBy', 'name studentId email');
+
+  if (!claim) {
+    throw new AppError('Claim not found.', 404);
+  }
+
+  const isClaimant = String(claim.claimant?._id) === String(req.user._id);
+  const isAdmin = req.user.role === 'admin';
+  if (!isClaimant && !isAdmin) {
+    throw new AppError('Receipt access is restricted to the verified claimant and administrators.', 403);
+  }
+
+  if (claim.status !== 'approved') {
+    throw new AppError('Official claim receipts are issued once an ownership claim is approved.', 400);
+  }
+
+  res.status(200).json({
+    success: true,
+    receipt: {
+      receiptNumber: claim.receiptNumber || `FND-${String(claim._id).slice(-6).toUpperCase()}`,
+      issuedAt: claim.reviewedAt || claim.updatedAt,
+      submittedAt: claim.createdAt,
+      item: claim.item,
+      claimant: claim.claimant,
+      verifiedBy: claim.reviewedBy || { name: 'Campus Admin Desk', studentId: 'ADMIN001' },
+      adminNotes: claim.adminNotes,
+      handoverLocation: claim.item?.handoverLocation || 'Campus Security Desk (Main Gate)',
+    },
+  });
 });
