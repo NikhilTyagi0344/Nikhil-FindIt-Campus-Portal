@@ -74,3 +74,25 @@
 .dark ::-webkit-scrollbar-thumb {
   background: #334155;
 }
+
+/* Smooth print rules for Lost Item Posters and Claim Handover Receipts */
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+
+  header,
+  footer,
+  .no-print {
+    display: none !important;
+  }
+
+  .print-surface {
+    box-shadow: none !important;
+    border: 2px solid #0f172a !important;
+    margin: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+}
