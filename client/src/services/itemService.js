@@ -9,6 +9,14 @@ export const itemService = {
     const { data } = await api.get('/items/stats');
     return data;
   },
+  async getSuggestions(q) {
+    const { data } = await api.get('/items/suggestions', { params: { q } });
+    return data;
+  },
+  async checkDuplicates(payload) {
+    const { data } = await api.post('/items/check-duplicates', payload);
+    return data;
+  },
   async getMyItems(params = {}) {
     const { data } = await api.get('/items/mine', { params });
     return data;
@@ -31,6 +39,14 @@ export const itemService = {
   },
   async markReturned(id) {
     const { data } = await api.patch(`/items/${id}/return`);
+    return data;
+  },
+  async renewItem(id) {
+    const { data } = await api.patch(`/items/${id}/renew`);
+    return data;
+  },
+  async flagItem(id, payload) {
+    const { data } = await api.post(`/items/${id}/flag`, payload);
     return data;
   },
   async deleteItem(id) {

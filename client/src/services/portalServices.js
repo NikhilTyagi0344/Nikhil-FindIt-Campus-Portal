@@ -19,6 +19,10 @@ export const claimService = {
     const { data } = await api.get(`/claims/${id}`);
     return data;
   },
+  async getReceipt(id) {
+    const { data } = await api.get(`/claims/${id}/receipt`);
+    return data;
+  },
 };
 
 export const bookmarkService = {
@@ -62,6 +66,55 @@ export const userService = {
   },
   async updateProfile(payload) {
     const { data } = await api.put('/users/profile', payload);
+    return data;
+  },
+  async uploadAvatar(formData) {
+    const { data } = await api.post('/users/avatar', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+    return data;
+  },
+  async removeAvatar() {
+    const { data } = await api.delete('/users/avatar');
+    return data;
+  },
+  async getActivity(params = {}) {
+    const { data } = await api.get('/users/activity', { params });
+    return data;
+  },
+  async getSearchPreferences() {
+    const { data } = await api.get('/users/search-preferences');
+    return data;
+  },
+  async recordSearchHistory(query) {
+    const { data } = await api.post('/users/search-history', { query });
+    return data;
+  },
+  async clearSearchHistory() {
+    const { data } = await api.delete('/users/search-history');
+    return data;
+  },
+  async saveSearch(payload) {
+    const { data } = await api.post('/users/saved-searches', payload);
+    return data;
+  },
+  async deleteSavedSearch(searchId) {
+    const { data } = await api.delete(`/users/saved-searches/${searchId}`);
+    return data;
+  },
+};
+
+export const feedbackService = {
+  async submit(payload) {
+    const { data } = await api.post('/feedback', payload);
+    return data;
+  },
+  async getMine() {
+    const { data } = await api.get('/feedback/mine');
+    return data;
+  },
+  async getStories() {
+    const { data } = await api.get('/feedback/stories');
     return data;
   },
 };
@@ -116,5 +169,29 @@ export const adminService = {
     link.click();
     link.remove();
     window.URL.revokeObjectURL(url);
+  },
+  async getFeedback(params = {}) {
+    const { data } = await api.get('/admin/feedback', { params });
+    return data;
+  },
+  async reviewFeedback(id, payload) {
+    const { data } = await api.patch(`/admin/feedback/${id}`, payload);
+    return data;
+  },
+  async getFlags(params = {}) {
+    const { data } = await api.get('/admin/flags', { params });
+    return data;
+  },
+  async resolveFlag(id, payload) {
+    const { data } = await api.patch(`/admin/flags/${id}`, payload);
+    return data;
+  },
+  async auditUploads() {
+    const { data } = await api.get('/admin/uploads/audit');
+    return data;
+  },
+  async cleanupUploads() {
+    const { data } = await api.post('/admin/uploads/cleanup');
+    return data;
   },
 };
