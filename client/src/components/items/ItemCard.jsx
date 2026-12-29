@@ -1,12 +1,13 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Bookmark, Calendar, Eye, MapPin } from 'lucide-react';
+import { Bookmark, Calendar, Clock, Eye, MapPin } from 'lucide-react';
 import toast from 'react-hot-toast';
+import Avatar from '../common/Avatar';
 import Badge from '../common/Badge';
 import CategoryIcon from '../common/CategoryIcon';
 import { useAuth } from '../../context/AuthContext';
 import { bookmarkService } from '../../services/portalServices';
-import { formatDate, getErrorMessage, resolveImageUrl } from '../../utils/formatters';
+import { formatDate, getErrorMessage, getExpiryStatus, resolveImageUrl } from '../../utils/formatters';
 import { useState } from 'react';
 
 /**
@@ -20,6 +21,7 @@ export default function ItemCard({ item, onBookmarkChange, index = 0 }) {
   const [bookmarkLoading, setBookmarkLoading] = useState(false);
 
   const primaryImage = item.images?.[0] ? resolveImageUrl(item.images[0]) : '';
+  const expiry = getExpiryStatus(item.expiresAt, item.status);
 
   const handleToggleBookmark = async (event) => {
     event.preventDefault();
@@ -69,6 +71,11 @@ export default function ItemCard({ item, onBookmarkChange, index = 0 }) {
         <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
           <Badge variant={item.type} />
           {item.status !== 'active' && <Badge variant={item.status} />}
+          {expiry.isExpiringSoon && (
+            <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50/95 px-2 py-0.5 text-[11px] font-semibold text-amber-800 dark:border-amber-500/30 dark:bg-amber-950/80 dark:text-amber-200">
+              <Clock className="h-3 w-3" /> {expiry.label}
+            </span>
+          )}
         </div>
 
         <button
@@ -121,10 +128,13 @@ export default function ItemCard({ item, onBookmarkChange, index = 0 }) {
           </div>
 
           <div className="flex items-center justify-between border-t border-slate-100 pt-3 dark:border-slate-800">
-            <span className="inline-flex items-center gap-1 text-[11px] text-slate-400">
-              <Eye className="h-3.5 w-3.5" />
-              {item.viewsCount || 0} views
-            </span>
+            <div className="flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+              {item.reportedBy?.name && <Avatar user={item.reportedBy} size="xs" />}
+              <span className="inline-flex items-center gap-1">
+                <Eye className="h-3.5 w-3.5" />
+                {item.viewsCount || 0}
+              </span>
+            </div>
             <Link
               to={`/items/${item._id}`}
               className="text-xs font-semibold text-[#4F46E5] hover:text-[#4338CA] dark:text-indigo-400"
