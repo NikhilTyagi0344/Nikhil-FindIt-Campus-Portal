@@ -12,7 +12,9 @@ import {
 import AnimatedCounter from '../../components/common/AnimatedCounter';
 import Badge from '../../components/common/Badge';
 import { TableSkeleton } from '../../components/common/Skeleton';
+import RecentlyViewedSection from '../../components/items/RecentlyViewedSection';
 import { useAuth } from '../../context/AuthContext';
+import { useRecentlyViewed } from '../../hooks/useRecentlyViewed';
 import { userService } from '../../services/portalServices';
 import { formatDate, formatRelativeTime, resolveImageUrl } from '../../utils/formatters';
 
@@ -22,6 +24,7 @@ import { formatDate, formatRelativeTime, resolveImageUrl } from '../../utils/for
  */
 export default function StudentDashboardPage() {
   const { user } = useAuth();
+  const { recentItems, clearRecentlyViewed } = useRecentlyViewed();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -245,9 +248,14 @@ export default function StudentDashboardPage() {
           <h2 className="font-display text-lg font-bold text-slate-900 dark:text-white">
             Your Recent Reports
           </h2>
-          <Link to="/my-reports" className="text-xs font-semibold text-[#4F46E5] hover:underline">
-            Manage all reports →
-          </Link>
+          <div className="flex items-center gap-4">
+            <Link to="/profile" className="text-xs font-semibold text-slate-500 hover:text-[#4F46E5]">
+              Activity History →
+            </Link>
+            <Link to="/my-reports" className="text-xs font-semibold text-[#4F46E5] hover:underline">
+              Manage all reports →
+            </Link>
+          </div>
         </div>
 
         {recentReports.length === 0 ? (
@@ -297,6 +305,8 @@ export default function StudentDashboardPage() {
           </div>
         )}
       </div>
+
+      <RecentlyViewedSection items={recentItems} onClear={clearRecentlyViewed} />
     </div>
   );
 }
