@@ -65,8 +65,6 @@ export function generateDemoItemImage(item, index) {
   const filename = `demo-item-${String(index + 1).padStart(2, '0')}.svg`;
   const filePath = path.join(demoDir, filename);
 
-  const badgeBg = item.type === 'lost' ? '#FEE2E2' : '#D1FAE5';
-  const badgeText = item.type === 'lost' ? '#B91C1C' : '#047857';
   const swatchColor = COLOUR_HEX_MAP[item.colour] || '#4F46E5';
   const shortTitle = item.title.length > 34 ? `${item.title.slice(0, 32)}...` : item.title;
 
@@ -78,14 +76,11 @@ export function generateDemoItemImage(item, index) {
   </defs>
   <rect width="480" height="340" fill="#F8FAFC"/>
   <rect width="480" height="340" fill="url(#grid)"/>
-  <rect x="24" y="20" width="112" height="28" rx="14" fill="${badgeBg}"/>
-  <text x="80" y="39" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="700" fill="${badgeText}" text-anchor="middle">${item.type.toUpperCase()} REPORT</text>
-  <circle cx="432" cy="34" r="10" fill="${swatchColor}" stroke="#CBD5E1" stroke-width="2"/>
-  <text x="412" y="38" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="end">${escapeXml(item.colour)}</text>
-  <g>${getCategoryVectorPath(item.category)}</g>
-  <rect x="24" y="258" width="432" height="62" rx="12" fill="#FFFFFF" stroke="#E2E8F0"/>
-  <text x="40" y="284" font-family="system-ui, -apple-system, sans-serif" font-size="15" font-weight="700" fill="#0F172A">${escapeXml(shortTitle)}</text>
-  <text x="40" y="305" font-family="system-ui, -apple-system, sans-serif" font-size="12" fill="#64748B">${escapeXml(item.category)} • ${escapeXml(item.location)}</text>
+  <g transform="translate(0,-16)">${getCategoryVectorPath(item.category)}</g>
+  <rect x="24" y="252" width="432" height="66" rx="12" fill="#FFFFFF" stroke="#E2E8F0"/>
+  <circle cx="430" cy="285" r="9" fill="${swatchColor}" stroke="#CBD5E1" stroke-width="2"/>
+  <text x="40" y="280" font-family="system-ui, -apple-system, sans-serif" font-size="15" font-weight="700" fill="#0F172A">${escapeXml(shortTitle)}</text>
+  <text x="40" y="302" font-family="system-ui, -apple-system, sans-serif" font-size="12" fill="#64748B">${escapeXml(item.category)} • ${escapeXml(item.colour)} • ${escapeXml(item.location)}</text>
 </svg>`;
 
   fs.writeFileSync(filePath, svg, 'utf8');
