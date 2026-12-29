@@ -17,6 +17,7 @@ import bookmarkRoutes from './routes/bookmarkRoutes.js';
 import notificationRoutes from './routes/notificationRoutes.js';
 import userRoutes from './routes/userRoutes.js';
 import adminRoutes from './routes/adminRoutes.js';
+import feedbackRoutes from './routes/feedbackRoutes.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -73,6 +74,7 @@ export function createApp() {
   app.use('/api/notifications', notificationRoutes);
   app.use('/api/users', userRoutes);
   app.use('/api/admin', adminRoutes);
+  app.use('/api/feedback', feedbackRoutes);
 
   // Serve static metadata notice if root URL is accessed directly on backend port.
   app.get('/', (_req, res) => {

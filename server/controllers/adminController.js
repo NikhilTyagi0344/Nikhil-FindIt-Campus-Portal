@@ -3,12 +3,16 @@ import Claim from '../models/Claim.js';
 import User from '../models/User.js';
 import Bookmark from '../models/Bookmark.js';
 import ActivityLog from '../models/ActivityLog.js';
+import Feedback from '../models/Feedback.js';
+import ListingFlag from '../models/ListingFlag.js';
 import { AppError } from '../middleware/errorMiddleware.js';
 import { deleteUploadedFile } from '../middleware/uploadMiddleware.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { findSmartMatches } from '../utils/smartMatcher.js';
 import { logActivity } from '../utils/activityLogger.js';
 import { createBulkNotifications, createNotification } from '../utils/notificationService.js';
+import { scanOrphanedUploads } from '../utils/uploadCleanup.js';
+import { buildPaginationMeta, parsePagination } from '../utils/pagination.js';
 
 /**
  * Escapes CSV cell values per RFC 4180 and neutralizes formula injection prefixes.
@@ -147,13 +151,12 @@ export const getAdminItems = asyncHandler(async (req, res) => {
     filter.$or = [{ title: regex }, { location: regex }, { category: regex }, { brand: regex }];
   }
 
-  const pageNum = Math.max(1, Number(page) || 1);
-  const pageSize = Math.min(100, Math.max(1, Number(limit) || 20));
+  const { page: pageNum, limit: pageSize, skip } = parsePagination(req.query, 20, 100);
 
   const [items, total] = await Promise.all([
     Item.find(filter)
       .sort({ createdAt: -1 })
-      .skip((pageNum - 1) * pageSize)
+      .skip(skip)
       .limit(pageSize)
       .populate('reportedBy', 'name email studentId department')
       .lean(),
@@ -163,12 +166,8 @@ export const getAdminItems = asyncHandler(async (req, res) => {
   res.status(200).json({
     success: true,
     items,
-    pagination: {
-      total,
-      page: pageNum,
-      limit: pageSize,
-      totalPages: Math.max(1, Math.ceil(total / pageSize)),
-    },
+    pagination: buildPaginationMeta(total, pageNum, pageSize),
+  });
   });
 });
 
@@ -269,6 +268,7 @@ export const adminRemoveItem = asyncHandler(async (req, res) => {
   await Promise.all([
     Bookmark.deleteMany({ item: item._id }),
     Claim.deleteMany({ item: item._id }),
+    ListingFlag.deleteMany({ item: item._id }),
     createNotification({
       recipient: item.reportedBy,
       type: 'report_rejected',
@@ -340,6 +340,16 @@ export const reviewClaim = asyncHandler(async (req, res) => {
   claim.adminNotes = adminNotes.trim();
   claim.reviewedBy = req.user._id;
   claim.reviewedAt = new Date();
+  if (!claim.receiptNumber) {
+    claim.receiptNumber = `FND-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-${String(claim._id).slice(-4).toUpperCase()}`;
+  }
+  claim.timeline.push({
+    status,
+    label: status === 'approved' ? 'Verified & Approved' : 'Verification Declined',
+    note: adminNotes.trim() || (status === 'approved' ? 'Ownership verified by Campus Admin.' : 'Insufficient verification proof.'),
+    actorName: req.user.name,
+    timestamp: new Date(),
+  });
   await claim.save();
 
   if (claim.item) {
@@ -519,13 +529,12 @@ export const getActivityLogs = asyncHandler(async (req, res) => {
     filter.$or = [{ actorName: regex }, { details: regex }, { action: regex }];
   }
 
-  const pageNum = Math.max(1, Number(page) || 1);
-  const pageSize = Math.min(100, Math.max(1, Number(limit) || 25));
+  const { page: pageNum, limit: pageSize, skip } = parsePagination(req.query, 25, 100);
 
   const [logs, total] = await Promise.all([
     ActivityLog.find(filter)
       .sort({ createdAt: -1 })
-      .skip((pageNum - 1) * pageSize)
+      .skip(skip)
       .limit(pageSize)
       .lean(),
     ActivityLog.countDocuments(filter),
@@ -534,12 +543,7 @@ export const getActivityLogs = asyncHandler(async (req, res) => {
   res.status(200).json({
     success: true,
     logs,
-    pagination: {
-      total,
-      page: pageNum,
-      limit: pageSize,
-      totalPages: Math.max(1, Math.ceil(total / pageSize)),
-    },
+    pagination: buildPaginationMeta(total, pageNum, pageSize),
   });
 });
 
@@ -634,4 +638,192 @@ export const exportCsv = asyncHandler(async (req, res) => {
   res.setHeader('Content-Type', 'text/csv; charset=utf-8');
   res.setHeader('Content-Disposition', `attachment; filename="findit-${type}-export.csv"`);
   res.status(200).send(csvContent);
+});
+
+/**
+ * Lists all submitted user feedback and bug/feature inquiries for Admin triage.
+ */
+export const getAdminFeedback = asyncHandler(async (req, res) => {
+  const { status, type } = req.query;
+  const filter = {};
+  if (status && status !== 'all') filter.status = status;
+  if (type && type !== 'all') filter.type = type;
+
+  const feedback = await Feedback.find(filter)
+    .sort({ createdAt: -1 })
+    .populate('user', 'name studentId email')
+    .populate('reviewedBy', 'name')
+    .lean();
+
+  res.status(200).json({ success: true, feedback });
+});
+
+/**
+ * Updates feedback status and saves an administrator response (notifying student if registered).
+ */
+export const reviewFeedback = asyncHandler(async (req, res) => {
+  const { status = 'reviewed', adminReply = '' } = req.body;
+  if (!['new', 'reviewed', 'resolved'].includes(status)) {
+    throw new AppError('Invalid feedback status.', 400);
+  }
+
+  const entry = await Feedback.findById(req.params.id);
+  if (!entry) {
+    throw new AppError('Feedback entry not found.', 404);
+  }
+
+  entry.status = status;
+  entry.adminReply = adminReply.trim();
+  entry.reviewedBy = req.user._id;
+  entry.reviewedAt = new Date();
+  await entry.save();
+
+  if (entry.user) {
+    await createNotification({
+      recipient: entry.user,
+      type: 'feedback_reply',
+      title: `Update on Your Feedback: ${entry.subject}`,
+      message: adminReply.trim() || `Your feedback status was updated to ${status}.`,
+    });
+  }
+
+  await logActivity({
+    actor: req.user._id,
+    actorName: req.user.name,
+    actorRole: req.user.role,
+    action: 'FEEDBACK_REVIEWED',
+    entityType: 'System',
+    details: `Marked feedback "${entry.subject}" as ${status}`,
+    req,
+  });
+
+  res.status(200).json({
+    success: true,
+    message: `Feedback updated to ${status}.`,
+    feedback: entry,
+  });
+});
+
+/**
+ * Lists flagged/inappropriate listing reports for moderation review.
+ */
+export const getAdminFlags = asyncHandler(async (req, res) => {
+  const { status = 'open' } = req.query;
+  const filter = {};
+  if (status && status !== 'all') filter.status = status;
+
+  const flags = await ListingFlag.find(filter)
+    .sort({ createdAt: -1 })
+    .populate('item', 'title type category location images status approvalStatus flagsCount reportedBy')
+    .populate('reportedBy', 'name studentId email')
+    .lean();
+
+  res.status(200).json({ success: true, flags });
+});
+
+/**
+ * Resolves a listing flag by either dismissing it or removing the offending item.
+ */
+export const resolveListingFlag = asyncHandler(async (req, res) => {
+  const { action, adminNotes = '' } = req.body;
+  if (!['dismiss', 'remove_item'].includes(action)) {
+    throw new AppError('Flag action must be dismiss or remove_item.', 400);
+  }
+
+  const flag = await ListingFlag.findById(req.params.id).populate('item');
+  if (!flag) {
+    throw new AppError('Flag record not found.', 404);
+  }
+
+  if (action === 'remove_item' && flag.item) {
+    const item = await Item.findById(flag.item._id);
+    if (item) {
+      for (const img of item.images) deleteUploadedFile(img);
+      await Promise.all([
+        Bookmark.deleteMany({ item: item._id }),
+        Claim.deleteMany({ item: item._id }),
+        createNotification({
+          recipient: item.reportedBy,
+          type: 'listing_flagged',
+          title: 'Listing Removed After Moderation',
+          message: `Your listing "${item.title}" was removed after community flag review. ${adminNotes.trim()}`,
+        }),
+        item.deleteOne(),
+      ]);
+    }
+    await ListingFlag.updateMany(
+      { item: flag.item._id },
+      {
+        status: 'action_taken',
+        adminNotes: adminNotes.trim() || 'Item removed during flag moderation.',
+        reviewedBy: req.user._id,
+        reviewedAt: new Date(),
+      }
+    );
+  } else {
+    flag.status = 'dismissed';
+    flag.adminNotes = adminNotes.trim() || 'Reviewed and cleared by moderator.';
+    flag.reviewedBy = req.user._id;
+    flag.reviewedAt = new Date();
+    await flag.save();
+
+    if (flag.item) {
+      const openCount = await ListingFlag.countDocuments({
+        item: flag.item._id,
+        status: 'open',
+      });
+      await Item.findByIdAndUpdate(flag.item._id, {
+        flagsCount: openCount,
+        isFlagged: openCount > 0,
+      });
+    }
+  }
+
+  await logActivity({
+    actor: req.user._id,
+    actorName: req.user.name,
+    actorRole: req.user.role,
+    action: action === 'remove_item' ? 'FLAG_ITEM_REMOVED' : 'FLAG_DISMISSED',
+    entityType: 'Item',
+    entityId: flag.item?._id || null,
+    details: `${action === 'remove_item' ? 'Removed flagged listing' : 'Dismissed flag'} (${flag.reason})`,
+    req,
+  });
+
+  res.status(200).json({
+    success: true,
+    message:
+      action === 'remove_item'
+        ? 'Flagged listing removed and flags resolved.'
+        : 'Listing flag dismissed cleanly.',
+  });
+});
+
+/**
+ * Audits local upload directories for orphaned unreferenced files without modifying disk.
+ */
+export const auditOrphanedUploads = asyncHandler(async (_req, res) => {
+  const report = await scanOrphanedUploads({ dryRun: true, minAgeMinutes: 0 });
+  res.status(200).json({ success: true, report });
+});
+
+/**
+ * Removes orphaned local upload files unreferenced in MongoDB and logs audit entry.
+ */
+export const cleanupOrphanedUploads = asyncHandler(async (req, res) => {
+  const report = await scanOrphanedUploads({ dryRun: false, minAgeMinutes: 0 });
+  await logActivity({
+    actor: req.user._id,
+    actorName: req.user.name,
+    actorRole: req.user.role,
+    action: 'UPLOADS_CLEANED',
+    entityType: 'System',
+    details: `Cleaned ${report.deletedCount} orphaned uploaded file(s) (${report.reclaimableBytes} bytes)`,
+    req,
+  });
+  res.status(200).json({
+    success: true,
+    message: `Removed ${report.deletedCount} orphaned file(s).`,
+    report,
+  });
 });
