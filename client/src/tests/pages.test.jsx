@@ -9,6 +9,7 @@ import { AuthProvider } from '../context/AuthContext';
 import { ThemeProvider } from '../context/ThemeContext';
 import { authService } from '../services/authService';
 import { itemService } from '../services/itemService';
+import { feedbackService } from '../services/portalServices';
 
 describe('FindIt Core Pages Render & Interactive Behavior', () => {
   it('renders HomePage hero, tagline, and stats fetched from service', async () => {
@@ -25,6 +26,7 @@ describe('FindIt Core Pages Render & Interactive Behavior', () => {
       },
     });
     vi.spyOn(itemService, 'getItems').mockResolvedValue({ items: [] });
+    vi.spyOn(feedbackService, 'getStories').mockResolvedValue({ stories: [] });
 
     render(
       <ThemeProvider>
