@@ -1,0 +1,44 @@
+# Dependencies
+node_modules/
+server/node_modules/
+client/node_modules/
+
+# Environment variables (never commit real secrets)
+.env
+*.env.local
+server/.env
+client/.env
+
+# Production builds
+client/dist/
+dist/
+build/
+
+# User uploaded runtime files (preserve folder structure and demo assets)
+server/uploads/items/*
+!server/uploads/items/.gitkeep
+server/uploads/claims/*
+!server/uploads/claims/.gitkeep
+server/uploads/demo/*
+!server/uploads/demo/.gitkeep
+
+# Logs and debug files
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+
+# Test coverage and caches
+coverage/
+server/coverage/
+client/coverage/
+.vite/
+.vitest/
+
+# IDE and OS files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.swo
