@@ -6,6 +6,24 @@ const STOP_WORDS = new Set([
   'near', 'around', 'inside', 'outside', 'lost', 'found', 'item', 'please',
 ]);
 
+// Canonical campus item synonym normalization improves cross-word recall without altering weights.
+const SYNONYM_MAP = {
+  earphones: 'earbuds',
+  headset: 'headphones',
+  specs: 'eyeglasses',
+  spectacles: 'eyeglasses',
+  glasses: 'eyeglasses',
+  rucksack: 'backpack',
+  bag: 'backpack',
+  purse: 'wallet',
+  adapter: 'charger',
+  calc: 'calculator',
+  flask: 'bottle',
+  tumbler: 'bottle',
+  pendrive: 'usb',
+  flashdrive: 'usb',
+};
+
 const COLOUR_FAMILIES = {
   black: ['black', 'charcoal', 'matte black', 'jet black', 'dark'],
   blue: ['blue', 'navy', 'cobalt', 'royal blue', 'sky blue', 'teal'],
@@ -39,12 +57,15 @@ function normalizeText(value = '') {
 }
 
 /**
- * Splits text into meaningful tokens while dropping common English stop words.
+ * Splits text into meaningful tokens while dropping stop words and mapping campus synonyms.
  */
 function tokenize(value = '') {
   const normalized = normalizeText(value);
   if (!normalized) return [];
-  return normalized.split(' ').filter((token) => token.length > 1 && !STOP_WORDS.has(token));
+  return normalized
+    .split(' ')
+    .filter((token) => token.length > 1 && !STOP_WORDS.has(token))
+    .map((token) => SYNONYM_MAP[token] || token);
 }
 
 /**
@@ -243,6 +264,31 @@ export function findSmartMatches(sourceItem, candidateItems = [], limit = 6) {
       };
     })
     .filter((result) => result.score >= SMART_MATCH_THRESHOLD)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, limit);
+}
+
+/**
+ * Detects potential duplicate same-type reports before submission so students avoid
+ * creating redundant listings across the campus feed.
+ */
+export function findDuplicateCandidates(draftItem, sameTypeItems = [], threshold = 60, limit = 4) {
+  const sourceId = draftItem._id ? String(draftItem._id) : null;
+
+  return sameTypeItems
+    .filter((candidate) => {
+      const candidateId = candidate._id ? String(candidate._id) : null;
+      if (sourceId && candidateId && sourceId === candidateId) return false;
+      if (candidate.type !== draftItem.type) return false;
+      if (candidate.approvalStatus === 'rejected') return false;
+      if (candidate.status === 'returned') return false;
+      return true;
+    })
+    .map((candidate) => ({
+      item: candidate,
+      ...calculateMatchScore(draftItem, candidate),
+    }))
+    .filter((result) => result.score >= threshold)
     .sort((a, b) => b.score - a.score)
     .slice(0, limit);
 }
