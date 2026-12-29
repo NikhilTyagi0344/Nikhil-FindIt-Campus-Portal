@@ -3,6 +3,7 @@ import {
   APPROVAL_STATUSES,
   CAMPUS_LOCATIONS,
   ITEM_CATEGORIES,
+  ITEM_EXPIRY_DAYS,
   ITEM_STATUSES,
   ITEM_TYPES,
 } from '../config/constants.js';
@@ -115,6 +116,28 @@ const itemSchema = new mongoose.Schema(
       default: 0,
       min: 0,
     },
+    expiresAt: {
+      type: Date,
+      default: () => new Date(Date.now() + ITEM_EXPIRY_DAYS * 24 * 60 * 60 * 1000),
+    },
+    renewalCount: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    lastRenewedAt: {
+      type: Date,
+      default: null,
+    },
+    flagsCount: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    isFlagged: {
+      type: Boolean,
+      default: false,
+    },
   },
   {
     timestamps: true,
@@ -144,10 +167,12 @@ itemSchema.index(
   }
 );
 
-// Compound indexes accelerate Browse, Lost/Found feeds, Smart Matching, and My Reports.
+// Compound indexes accelerate Browse, Lost/Found feeds, Expiry filters, Smart Matching, and Moderation.
 itemSchema.index({ type: 1, approvalStatus: 1, status: 1, createdAt: -1 });
+itemSchema.index({ approvalStatus: 1, status: 1, expiresAt: 1 });
 itemSchema.index({ category: 1, location: 1, dateLostOrFound: -1 });
 itemSchema.index({ reportedBy: 1, createdAt: -1 });
+itemSchema.index({ isFlagged: -1, flagsCount: -1, createdAt: -1 });
 
 const Item = mongoose.model('Item', itemSchema);
 export default Item;
