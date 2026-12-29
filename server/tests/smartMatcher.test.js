@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { calculateMatchScore, findSmartMatches } from '../utils/smartMatcher.js';
+import {
+  calculateMatchScore,
+  findDuplicateCandidates,
+  findSmartMatches,
+} from '../utils/smartMatcher.js';
 
 describe('FindIt Smart Matching Engine (30/25/15/15/10/5 weights)', () => {
   const lostAirPods = {
@@ -102,5 +106,25 @@ describe('FindIt Smart Matching Engine (30/25/15/15/10/5 weights)', () => {
 
     expect(matches).toHaveLength(1);
     expect(matches[0].item._id).toBe('222');
+  });
+
+  it('normalizes campus synonyms (earphones <-> earbuds) and detects same-type duplicates', () => {
+    const lostEarphones = {
+      ...lostAirPods,
+      title: 'White Apple Earphones Case',
+    };
+    const matchRes = calculateMatchScore(lostEarphones, foundAirPods);
+    expect(matchRes.score).toBeGreaterThanOrEqual(70);
+
+    const dupes = findDuplicateCandidates(
+      lostAirPods,
+      [
+        { ...lostAirPods, _id: '999', title: 'Apple AirPods Pro 2nd Gen Case' },
+        foundAirPods,
+      ],
+      60
+    );
+    expect(dupes).toHaveLength(1);
+    expect(dupes[0].item._id).toBe('999');
   });
 });
