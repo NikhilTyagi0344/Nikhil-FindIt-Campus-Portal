@@ -1,7 +1,7 @@
 # FindIt — Campus Lost & Found Portal
 
 > **Lost Something? Let's Find It Together.**  
-> A full-stack MERN campus recovery platform built with local persistence, deterministic Smart Matching, privacy-protected ownership verification, interactive Recharts analytics, and dual-theme (Light & Dark) UI.
+> A full-stack MERN campus recovery platform built with local persistence, deterministic Smart Matching, privacy-protected ownership verification, QR posters, official claim receipts, interactive Recharts analytics, and dual-theme (Light & Dark) UI.
 
 **Repository Owner:** Nikhil Tyagi  
 **Repository:** [https://github.com/NikhilTyagi0344/Nikhil-FindIt-Campus-Portal](https://github.com/NikhilTyagi0344/Nikhil-FindIt-Campus-Portal)  
@@ -11,13 +11,12 @@
 
 ## Key Highlights
 
-- **21 Functional Pages** across Public Discovery, Student Workspace, Role-Protected Admin Portal, Informational Help Center, and Branded 404 Recovery.
-- **Weighted Smart Matching Engine (Zero External AI):** Automatically scores opposite-type campus listings across 6 deterministic criteria:
-  - Item Name (`30%`) • Category (`25%`) • Primary Colour (`15%`) • Campus Location Proximity (`15%`) • Brand (`10%`) • Description Keywords (`5%`).
-- **Privacy-First Ownership Claims:** Serial numbers, unique markings, and proof photographs submitted during claims are strictly restricted to the claimant and campus administrators — never exposed publicly or to unrelated users.
-- **Local Image Uploads & Persistence:** Drag-and-drop multi-photo uploads validated by Multer (JPG/JPEG/PNG/WEBP, 5 MB limit, max 4 images) stored locally under `server/uploads/`.
-- **Admin Operations & Analytics:** Real MongoDB aggregations driving monthly trend charts, category distribution donut charts, campus location hotspots, moderation queues, student management, immutable activity audit logs, and RFC-4180 CSV exports.
-- **Modern Design System:** `Plus Jakarta Sans` & `Inter` typography, custom SVG brand logo & campus illustrations, Tailwind CSS dark mode, Framer Motion animations, loading skeletons, accessible confirmation dialogs, and mobile-responsive navigation drawer.
+- **22 Functional Routes** covering Homepage, Student & Admin Auth, Student & Admin Dashboards, Browse/Lost/Found Feeds, Report Lost/Found/Edit, Item Details, My Reports, My Claims, Saved Items, Notifications, Profile, Settings, About, FAQ, Feedback & Recovery Stories (`/feedback`), and Custom 404.
+- **Weighted Smart Matching & Duplicate Detection (Zero External AI):** Scores opposite-type campus listings across Name (`30%`), Category (`25%`), Colour (`15%`), Campus Location Proximity (`15%`), Brand (`10%`), and Description Keywords (`5%`) with campus synonym normalization, plus pre-submit duplicate listing detection.
+- **QR Codes, Printable Posters & Claim Receipts:** Generates scannable listing QR PNGs, print-ready Lost/Found noticeboard flyers, step-by-step Claim Verification Timelines, and official downloadable Ownership Claim Receipts.
+- **Search Intelligence & Lifecycle Controls:** Live keyboard-navigable autocomplete suggestions (`/` shortcut), persisted search history, saved search filter presets, recently viewed item strip, 30-day listing expiry with one-click renewals, and community listing flagging.
+- **Privacy-First Ownership Claims:** Serial numbers, unique markings, and proof photos submitted during claims are strictly restricted to the claimant and campus administrators — never exposed publicly or to unrelated users.
+- **Admin Operations, Analytics & Storage Maintenance:** Real MongoDB aggregations driving toggleable Bar/Area monthly trend charts, category donut charts, campus hotspots, report/claim/flag moderation, student feedback inbox, orphaned upload image auditing & cleanup, immutable activity audit logs, and RFC-4180 CSV exports.
 
 ---
 
@@ -25,9 +24,9 @@
 
 | Layer | Technologies |
 |---|---|
-| **Frontend** | React 18, Vite 6, Tailwind CSS 3, Framer Motion, Lucide React, React Router 6, Axios, Recharts, React Hot Toast |
+| **Frontend** | React 18, Vite 6, Tailwind CSS 3, Framer Motion, Lucide React, React Router 6, Axios, Recharts, React Hot Toast, QRCode |
 | **Backend** | Node.js, Express.js, Mongoose, JSON Web Token (`jsonwebtoken`), `bcrypt`, Multer, Helmet, CORS, Express Rate Limit, Express Validator |
-| **Database & Storage** | Local MongoDB (`127.0.0.1:27017/findit`), Local Disk Storage (`server/uploads/`) |
+| **Database & Storage** | Local MongoDB (`127.0.0.1:27017/findit` — 8 Collections), Local Disk Storage (`server/uploads/{items,claims,avatars,demo}`) |
 | **Automated Testing** | Vitest, Supertest, React Testing Library, JSDOM, Headless Google Chrome Verification |
 
 ---
@@ -40,43 +39,17 @@
 
 ## Application Screenshots
 
-| Homepage (Light Mode) | Homepage (Dark Mode) |
+| Redesigned Homepage (Light Mode) | Homepage (Dark Mode) |
 |---|---|
 | ![Homepage Light](docs/screenshots/01-homepage-light.png) | ![Homepage Dark](docs/screenshots/02-homepage-dark.png) |
 
-| Item Details & Smart Match Breakdown | Admin Analytics & CSV Dashboard |
+| Printable Lost/Found QR Poster | Listing QR Code Share Modal |
 |---|---|
-| ![Item Details](docs/screenshots/04-item-details-smart-match.png) | ![Admin Dashboard](docs/screenshots/07-admin-analytics-dashboard.png) |
+| ![Printable Poster](docs/screenshots/12-printable-poster.png) | ![QR Code Modal](docs/screenshots/11-item-qr-modal.png) |
 
-| Student Dashboard | Private Ownership Claims Queue |
+| Official Verified Claim Receipt | Admin Feedback & Operations Center |
 |---|---|
-| ![Student Dashboard](docs/screenshots/05-student-dashboard.png) | ![Admin Claims](docs/screenshots/08-admin-claims-private-proof.png) |
-
----
-
-## Functional Pages (All 21 Routes)
-
-1. `/` — Homepage (Hero, animated stats, category quick browse, recent items)
-2. `/register` — Student Registration (validation & password strength meter)
-3. `/login` — Student Login (email or Student ID + demo autofill)
-4. `/admin/login` — Administrator Portal Sign In (role-enforced gateway)
-5. `/dashboard` — Student Dashboard (KPIs, Smart Matches, alerts, recent reports)
-6. `/admin` — Admin Dashboard (Recharts analytics, CSV export, reports/claims/users/logs)
-7. `/browse` — Browse All Items (keyword search, category/location/date/status filters, pagination)
-8. `/lost-items` — Dedicated Lost Items Feed
-9. `/found-items` — Dedicated Found Items Feed
-10. `/report/lost` — Report Lost Item (drag-and-drop image upload + instant Smart Matches)
-11. `/report/found` — Report Found Item (verification prompt + handover desk tracking)
-12. `/items/:id` — Item Details (gallery, specs, bookmarking, private claim modal, Smart Matches) — *plus `/items/:id/edit`*
-13. `/my-reports` — My Submitted Reports (filter, edit, mark returned, delete with confirmation)
-14. `/my-claims` — My Ownership Claims (submitted private proofs, received claims notice, withdraw)
-15. `/saved` — Saved Items / Bookmarks
-16. `/notifications` — Notifications Inbox (filter unread, mark read, mark all read, delete)
-17. `/profile` — User Profile Editor
-18. `/settings` — Portal Settings (Light/Dark/System theme, alert toggles, password change)
-19. `/about` — About FindIt & Smart Matching Architecture
-20. `/faq` — Searchable Interactive FAQ
-21. `*` — Custom Illustrated 404 Not Found Page
+| ![Claim Receipt](docs/screenshots/13-claim-timeline-receipt.png) | ![Admin Feedback](docs/screenshots/16-admin-feedback-flags.png) |
 
 ---
 
@@ -92,7 +65,7 @@
 # 1. Install root, server, and client dependencies
 npm install
 
-# 2. Populate local MongoDB (11 users, 30 items, claims, notifications, logs)
+# 2. Populate local MongoDB (11 users, 30 items, claims with timelines/receipts, feedback, flags, logs)
 npm run seed
 
 # 3. Start backend (:5000) and frontend (:5173) concurrently
@@ -106,14 +79,14 @@ npm run dev
 | `npm install` | Installs root, `server/`, and `client/` packages automatically |
 | `npm run seed` | Resets & seeds `mongodb://127.0.0.1:27017/findit` with demo accounts & 30 items |
 | `npm run dev` | Starts Express (`http://localhost:5000`) and Vite (`http://localhost:5173`) together |
-| `npm run build` | Builds optimized production assets into `client/dist/` |
-| `npm test` | Executes backend Vitest + Supertest and frontend React Testing Library suites |
+| `npm run build` | Builds optimized code-split production assets into `client/dist/` |
+| `npm test` | Executes all 7 backend Vitest + Supertest suites and 3 frontend RTL suites (`31/31` passing) |
 
 ---
 
 ## Local Demo Login Credentials
 
-After running `npm run seed`, sign in using either the **Fill Demo** button on the login forms or these credentials:
+After running `npm run seed`, sign in using the **Fill Demo** shortcut button or these credentials:
 
 | Role | Email / Student ID | Password |
 |---|---|---|
@@ -123,11 +96,14 @@ After running `npm run seed`, sign in using either the **Fill Demo** button on t
 
 ---
 
-## Holistic Documentation Index
+## Complete Documentation Library
 
-- [Project Abstract](docs/ABSTRACT.md)
+- [User Manual](docs/USER_MANUAL.md)
+- [Developer Setup & Architecture Guide](docs/DEVELOPER_SETUP.md)
+- [Troubleshooting Guide](docs/TROUBLESHOOTING.md)
 - [API Documentation](docs/API_DOCUMENTATION.md)
 - [Installation Guide](docs/INSTALLATION_GUIDE.md)
+- [Project Abstract](docs/ABSTRACT.md)
 - [Testing & QA Report](docs/TESTING_REPORT.md)
 - [50 Technical Viva Questions & Answers](docs/VIVA_QUESTIONS.md)
 - [Presentation Deck Content](docs/PRESENTATION_CONTENT.md)
