@@ -27,6 +27,7 @@ import SettingsPage from './pages/dashboard/SettingsPage';
 import AdminDashboardPage from './pages/admin/AdminDashboardPage';
 import AboutPage from './pages/info/AboutPage';
 import FaqPage from './pages/info/FaqPage';
+import FeedbackPage from './pages/info/FeedbackPage';
 import NotFoundPage from './pages/info/NotFoundPage';
 
 function AppRoutes() {
@@ -63,6 +64,7 @@ function AppRoutes() {
           <Route path="/items/:id" element={<ItemDetailsPage />} />
           <Route path="/about" element={<AboutPage />} />
           <Route path="/faq" element={<FaqPage />} />
+          <Route path="/feedback" element={<FeedbackPage />} />
 
           {/* Authenticated Student & Shared Pages */}
           <Route
