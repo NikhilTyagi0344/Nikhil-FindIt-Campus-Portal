@@ -100,4 +100,50 @@ export const STATUS_BADGE_MAP = {
     className:
       'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700',
   },
+  new: {
+    label: 'New',
+    className:
+      'bg-indigo-50 text-[#4F46E5] border-indigo-200 dark:bg-indigo-500/15 dark:text-indigo-300 dark:border-indigo-500/30',
+  },
+  reviewed: {
+    label: 'Reviewed',
+    className:
+      'bg-blue-50 text-[#2563EB] border-blue-200 dark:bg-blue-500/15 dark:text-blue-300 dark:border-blue-500/30',
+  },
+  resolved: {
+    label: 'Resolved',
+    className:
+      'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30',
+  },
+  open: {
+    label: 'Open Flag',
+    className:
+      'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-500/15 dark:text-rose-300 dark:border-rose-500/30',
+  },
+  dismissed: {
+    label: 'Dismissed',
+    className:
+      'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700',
+  },
+  action_taken: {
+    label: 'Action Taken',
+    className:
+      'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30',
+  },
 };
+
+export const FEEDBACK_TYPES = [
+  { value: 'general', label: 'General Feedback' },
+  { value: 'recovery_story', label: 'Recovery Success Story' },
+  { value: 'feature', label: 'Feature Request' },
+  { value: 'bug', label: 'Bug / Issue Report' },
+];
+
+export const FLAG_REASONS = [
+  { value: 'spam', label: 'Spam or Commercial Ad' },
+  { value: 'duplicate', label: 'Duplicate Listing' },
+  { value: 'fake', label: 'Fake or Misleading Details' },
+  { value: 'inappropriate', label: 'Inappropriate Content / Image' },
+  { value: 'harassment', label: 'Privacy Exposure / Harassment' },
+  { value: 'other', label: 'Other Policy Concern' },
+];

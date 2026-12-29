@@ -65,3 +65,31 @@ export function resolveImageUrl(path) {
   }
   return path.startsWith('/') ? path : `/${path}`;
 }
+
+export function getExpiryStatus(expiresAt, status = 'active') {
+  if (status === 'returned') {
+    return { daysLeft: null, isExpired: false, isExpiringSoon: false, label: 'Returned' };
+  }
+  if (!expiresAt) {
+    return { daysLeft: 30, isExpired: false, isExpiringSoon: false, label: 'Active' };
+  }
+  const diffMs = new Date(expiresAt).getTime() - Date.now();
+  const daysLeft = Math.ceil(diffMs / (24 * 60 * 60 * 1000));
+  if (daysLeft <= 0) {
+    return { daysLeft: 0, isExpired: true, isExpiringSoon: true, label: 'Expired' };
+  }
+  if (daysLeft <= 7) {
+    return {
+      daysLeft,
+      isExpired: false,
+      isExpiringSoon: true,
+      label: `Expires in ${daysLeft}d`,
+    };
+  }
+  return {
+    daysLeft,
+    isExpired: false,
+    isExpiringSoon: false,
+    label: `Expires in ${daysLeft}d`,
+  };
+}
