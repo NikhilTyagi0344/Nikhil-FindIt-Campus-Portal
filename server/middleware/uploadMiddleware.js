@@ -80,6 +80,24 @@ export const uploadClaimProofImage = multer({
   },
 });
 
+export const uploadAvatarImage = multer({
+  storage: createDiskStorage('avatars'),
+  fileFilter: imageFileFilter,
+  limits: {
+    fileSize: 2 * 1024 * 1024, // 2 MB cap for profile avatars
+    files: 1,
+  },
+});
+
+/**
+ * Batch cleanup wrapper removing an array of uploaded local files safely.
+ */
+export function deleteUploadedFiles(paths = []) {
+  for (const p of paths) {
+    deleteUploadedFile(p);
+  }
+}
+
 /**
  * Safely deletes a locally stored upload referenced by its public `/uploads/...` path.
  * Resolves paths strictly inside UPLOADS_ROOT to prevent path-traversal deletion.
