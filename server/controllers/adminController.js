@@ -168,7 +168,6 @@ export const getAdminItems = asyncHandler(async (req, res) => {
     items,
     pagination: buildPaginationMeta(total, pageNum, pageSize),
   });
-  });
 });
 
 /**
