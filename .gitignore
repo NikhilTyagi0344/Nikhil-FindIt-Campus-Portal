@@ -19,6 +19,8 @@ server/uploads/items/*
 !server/uploads/items/.gitkeep
 server/uploads/claims/*
 !server/uploads/claims/.gitkeep
+server/uploads/avatars/*
+!server/uploads/avatars/.gitkeep
 server/uploads/demo/*
 !server/uploads/demo/.gitkeep
 
