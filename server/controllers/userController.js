@@ -3,9 +3,13 @@ import Claim from '../models/Claim.js';
 import Bookmark from '../models/Bookmark.js';
 import Notification from '../models/Notification.js';
 import User from '../models/User.js';
+import ActivityLog from '../models/ActivityLog.js';
+import { AppError } from '../middleware/errorMiddleware.js';
+import { deleteUploadedFile } from '../middleware/uploadMiddleware.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { findSmartMatches } from '../utils/smartMatcher.js';
 import { logActivity } from '../utils/activityLogger.js';
+import { buildPaginationMeta, parsePagination } from '../utils/pagination.js';
 
 /**
  * Aggregates personal overview counters, recent reports, unread alerts, and
@@ -130,5 +134,163 @@ export const updateProfile = asyncHandler(async (req, res) => {
     success: true,
     message: 'Profile & preferences saved.',
     user,
+  });
+});
+
+/**
+ * Uploads or replaces the authenticated user's local profile avatar picture.
+ */
+export const uploadAvatar = asyncHandler(async (req, res) => {
+  if (!req.file) {
+    throw new AppError('Please choose an image file (JPG, PNG, or WEBP).', 400);
+  }
+
+  const user = await User.findById(req.user._id);
+  if (user.avatarImage) {
+    deleteUploadedFile(user.avatarImage);
+  }
+
+  user.avatarImage = `/uploads/avatars/${req.file.filename}`;
+  await user.save();
+
+  await logActivity({
+    actor: user._id,
+    actorName: user.name,
+    actorRole: user.role,
+    action: 'AVATAR_UPDATED',
+    entityType: 'User',
+    entityId: user._id,
+    details: 'Updated profile picture',
+    req,
+  });
+
+  res.status(200).json({
+    success: true,
+    message: 'Profile picture updated.',
+    user,
+  });
+});
+
+/**
+ * Removes the authenticated user's uploaded profile picture and restores initials badge.
+ */
+export const removeAvatar = asyncHandler(async (req, res) => {
+  const user = await User.findById(req.user._id);
+  if (user.avatarImage) {
+    deleteUploadedFile(user.avatarImage);
+    user.avatarImage = '';
+    await user.save();
+  }
+
+  res.status(200).json({
+    success: true,
+    message: 'Profile picture removed.',
+    user,
+  });
+});
+
+/**
+ * Returns the authenticated student's personal chronological activity history.
+ */
+export const getMyActivityHistory = asyncHandler(async (req, res) => {
+  const { page, limit, skip } = parsePagination(req.query, 15, 50);
+  const filter = { actor: req.user._id };
+
+  const [logs, total] = await Promise.all([
+    ActivityLog.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
+    ActivityLog.countDocuments(filter),
+  ]);
+
+  res.status(200).json({
+    success: true,
+    logs,
+    pagination: buildPaginationMeta(total, page, limit),
+  });
+});
+
+/**
+ * Returns persisted search history and saved search filter presets for the logged-in student.
+ */
+export const getSearchPreferences = asyncHandler(async (req, res) => {
+  const user = await User.findById(req.user._id)
+    .select('searchHistory savedSearches')
+    .lean();
+  res.status(200).json({
+    success: true,
+    searchHistory: user?.searchHistory || [],
+    savedSearches: user?.savedSearches || [],
+  });
+});
+
+/**
+ * Appends a keyword to the student's recent search history (unique, capped at 10).
+ */
+export const recordSearchHistory = asyncHandler(async (req, res) => {
+  const term = String(req.body.query || '').trim();
+  if (term.length < 2) {
+    return res.status(200).json({ success: true, searchHistory: req.user.searchHistory || [] });
+  }
+
+  const user = await User.findById(req.user._id);
+  const filtered = (user.searchHistory || []).filter(
+    (entry) => entry.toLowerCase() !== term.toLowerCase()
+  );
+  user.searchHistory = [term, ...filtered].slice(0, 10);
+  await user.save({ validateBeforeSave: false });
+
+  return res.status(200).json({ success: true, searchHistory: user.searchHistory });
+});
+
+/**
+ * Clears the authenticated user's persisted search history.
+ */
+export const clearSearchHistory = asyncHandler(async (req, res) => {
+  await User.findByIdAndUpdate(req.user._id, { searchHistory: [] });
+  res.status(200).json({ success: true, searchHistory: [] });
+});
+
+/**
+ * Saves a named filter combination to the student's saved search presets (max 10).
+ */
+export const saveSearchPreference = asyncHandler(async (req, res) => {
+  const { name, filters = {} } = req.body;
+  const user = await User.findById(req.user._id);
+
+  const normalizedEntry = {
+    name: name.trim(),
+    filters: {
+      q: String(filters.q || '').trim(),
+      type: filters.type || 'all',
+      category: filters.category || 'all',
+      location: filters.location || 'all',
+      status: filters.status || 'all',
+    },
+    createdAt: new Date(),
+  };
+
+  user.savedSearches = [normalizedEntry, ...(user.savedSearches || [])].slice(0, 10);
+  await user.save({ validateBeforeSave: false });
+
+  res.status(201).json({
+    success: true,
+    message: 'Search preference saved.',
+    savedSearches: user.savedSearches,
+  });
+});
+
+/**
+ * Deletes a saved search preset by its subdocument ID.
+ */
+export const deleteSavedSearch = asyncHandler(async (req, res) => {
+  const user = await User.findById(req.user._id);
+  user.savedSearches = (user.savedSearches || []).filter(
+    (entry) => String(entry._id) !== String(req.params.searchId)
+  );
+  await user.save({ validateBeforeSave: false });
+
+  res.status(200).json({
+    success: true,
+    message: 'Saved search removed.',
+    savedSearches: user.savedSearches,
   });
 });
