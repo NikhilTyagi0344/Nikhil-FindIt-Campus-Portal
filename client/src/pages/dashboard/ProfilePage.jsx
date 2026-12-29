@@ -1,15 +1,20 @@
-import { useState } from 'react';
-import { Save, Shield, UserCheck } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Activity, Camera, Save, Shield, Trash2, UserCheck } from 'lucide-react';
 import toast from 'react-hot-toast';
+import Avatar from '../../components/common/Avatar';
+import { TableSkeleton } from '../../components/common/Skeleton';
 import { useAuth } from '../../context/AuthContext';
 import { userService } from '../../services/portalServices';
-import { formatDate, getErrorMessage, getInitials } from '../../utils/formatters';
+import { formatDate, formatDateTime, getErrorMessage } from '../../utils/formatters';
 
 /**
- * Page 17: User Profile enabling personal contact, department, and bio updates.
+ * Page 17: User Profile enabling personal contact edits, local profile picture
+ * upload/removal, and personal student activity history inspection.
  */
 export default function ProfilePage() {
   const { user, counts, setUser } = useAuth();
+  const avatarInputRef = useRef(null);
+
   const [form, setForm] = useState({
     name: user?.name || '',
     department: user?.department || '',
@@ -17,6 +22,18 @@ export default function ProfilePage() {
     bio: user?.bio || '',
   });
   const [saving, setSaving] = useState(false);
+  const [avatarBusy, setAvatarBusy] = useState(false);
+
+  const [activityLogs, setActivityLogs] = useState([]);
+  const [loadingActivity, setLoadingActivity] = useState(true);
+
+  useEffect(() => {
+    userService
+      .getActivity({ limit: 15 })
+      .then((res) => setActivityLogs(res.logs || []))
+      .catch(() => setActivityLogs([]))
+      .finally(() => setLoadingActivity(false));
+  }, []);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -32,23 +49,96 @@ export default function ProfilePage() {
     }
   };
 
-  return (
-    <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6">
-      <h1 className="font-display text-3xl font-extrabold text-[#0F172A] dark:text-white">
-        Student Profile
-      </h1>
-      <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-        Keep your campus contact details current for rapid pickup coordination.
-      </p>
+  const handleAvatarUpload = async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    if (file.size > 2 * 1024 * 1024) {
+      toast.error('Profile picture must be under 2 MB.');
+      return;
+    }
 
-      <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-12">
+    try {
+      setAvatarBusy(true);
+      const formData = new FormData();
+      formData.append('avatar', file);
+      const res = await userService.uploadAvatar(formData);
+      setUser(res.user);
+      toast.success(res.message);
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+    } finally {
+      setAvatarBusy(false);
+    }
+  };
+
+  const handleRemoveAvatar = async () => {
+    try {
+      setAvatarBusy(true);
+      const res = await userService.removeAvatar();
+      setUser(res.user);
+      toast.success(res.message);
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+    } finally {
+      setAvatarBusy(false);
+    }
+  };
+
+  return (
+    <div className="mx-auto max-w-5xl space-y-8 px-4 py-10 sm:px-6">
+      <div>
+        <h1 className="font-display text-3xl font-extrabold text-[#0F172A] dark:text-white">
+          Student Profile &amp; Activity History
+        </h1>
+        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+          Manage your profile photo, campus contact details, and personal action audit log.
+        </p>
+      </div>
+
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-12">
         <div className="surface-card flex flex-col items-center p-6 text-center md:col-span-4">
-          <div
-            className="flex h-20 w-20 items-center justify-center rounded-2xl font-display text-2xl font-extrabold text-white shadow-sm"
-            style={{ backgroundColor: user?.avatarColor || '#4F46E5' }}
-          >
-            {getInitials(user?.name)}
+          <div className="relative">
+            <Avatar user={user} size="lg" />
+            <button
+              type="button"
+              disabled={avatarBusy}
+              onClick={() => avatarInputRef.current?.click()}
+              aria-label="Upload profile picture"
+              className="absolute -bottom-2 -right-2 flex h-8 w-8 items-center justify-center rounded-full border border-white bg-[#4F46E5] text-white shadow hover:bg-[#4338CA] dark:border-slate-900"
+            >
+              <Camera className="h-4 w-4" />
+            </button>
+            <input
+              ref={avatarInputRef}
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              className="hidden"
+              onChange={handleAvatarUpload}
+            />
           </div>
+
+          <div className="mt-4 flex flex-wrap justify-center gap-2">
+            <button
+              type="button"
+              disabled={avatarBusy}
+              onClick={() => avatarInputRef.current?.click()}
+              className="btn-secondary px-3 py-1.5 text-xs"
+            >
+              {avatarBusy ? 'Updating...' : 'Change Photo'}
+            </button>
+            {user?.avatarImage && (
+              <button
+                type="button"
+                disabled={avatarBusy}
+                onClick={handleRemoveAvatar}
+                className="inline-flex items-center gap-1 rounded-xl border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100 dark:border-rose-500/30 dark:bg-rose-500/15 dark:text-rose-300"
+              >
+                <Trash2 className="h-3.5 w-3.5" /> Remove
+              </button>
+            )}
+          </div>
+
           <h2 className="mt-4 font-display text-lg font-bold text-slate-900 dark:text-white">
             {user?.name}
           </h2>
@@ -150,6 +240,43 @@ export default function ProfilePage() {
           </div>
         </form>
       </div>
+
+      {/* Personal Student Activity History */}
+      <section className="surface-card p-6">
+        <div className="mb-4 flex items-center gap-2">
+          <Activity className="h-5 w-5 text-[#4F46E5]" />
+          <h2 className="font-display text-lg font-bold text-slate-900 dark:text-white">
+            My Account Activity History
+          </h2>
+        </div>
+
+        {loadingActivity ? (
+          <TableSkeleton rows={4} />
+        ) : activityLogs.length === 0 ? (
+          <p className="text-sm text-slate-500 dark:text-slate-400">
+            No activity recorded yet. Reporting items, updating profile, and submitting claims will appear here.
+          </p>
+        ) : (
+          <div className="space-y-2.5">
+            {activityLogs.map((entry) => (
+              <div
+                key={entry._id}
+                className="flex flex-col justify-between gap-2 rounded-xl border border-slate-200/80 p-3 text-xs sm:flex-row sm:items-center dark:border-slate-800"
+              >
+                <div className="flex items-center gap-2.5">
+                  <span className="rounded-md bg-indigo-50 px-2 py-0.5 font-mono text-[11px] font-semibold text-[#4F46E5] dark:bg-indigo-500/15 dark:text-indigo-300">
+                    {entry.action}
+                  </span>
+                  <span className="text-slate-700 dark:text-slate-200">{entry.details}</span>
+                </div>
+                <span className="shrink-0 text-[11px] text-slate-400">
+                  {formatDateTime(entry.createdAt)}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
     </div>
   );
 }
