@@ -6,10 +6,12 @@ import {
   CheckCircle2,
   FileSearch,
   Lock,
+  MessageSquareQuote,
   PlusCircle,
   Search,
   ShieldCheck,
   Sparkles,
+  Star,
 } from 'lucide-react';
 import AnimatedCounter from '../components/common/AnimatedCounter';
 import CategoryIcon from '../components/common/CategoryIcon';
@@ -17,7 +19,10 @@ import { ItemCardSkeleton } from '../components/common/Skeleton';
 import HeroIllustration from '../components/illustrations/HeroIllustration';
 import ItemCard from '../components/items/ItemCard';
 import { itemService } from '../services/itemService';
+import { feedbackService } from '../services/portalServices';
 import { ITEM_CATEGORIES, SMART_MATCH_WEIGHT_LIST } from '../utils/constants';
+
+const QUICK_SEARCH_CHIPS = ['AirPods', 'Calculator', 'ID Card', 'Water Bottle', 'Wallet'];
 
 /**
  * FindIt Homepage: showcases campus recovery hero, live database statistics,
@@ -28,6 +33,7 @@ export default function HomePage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [activeTab, setActiveTab] = useState('all');
   const [recentItems, setRecentItems] = useState([]);
+  const [stories, setStories] = useState([]);
   const [stats, setStats] = useState({
     totalReports: 0,
     activeLost: 0,
@@ -44,17 +50,19 @@ export default function HomePage() {
     async function loadHomeData() {
       try {
         setLoadingItems(true);
-        const [statsRes, itemsRes] = await Promise.all([
+        const [statsRes, itemsRes, storiesRes] = await Promise.all([
           itemService.getPublicStats(),
           itemService.getItems({
             limit: 6,
             sort: 'newest',
             ...(activeTab !== 'all' ? { type: activeTab } : {}),
           }),
+          feedbackService.getStories().catch(() => ({ stories: [] })),
         ]);
         if (!mounted) return;
         setStats(statsRes.stats);
         setRecentItems(itemsRes.items || []);
+        setStories(storiesRes.stories || []);
       } catch {
         // Gracefully show empty cards if API is temporarily unavailable.
       } finally {
@@ -75,21 +83,29 @@ export default function HomePage() {
 
   return (
     <div className="pb-16">
-      {/* Hero Section */}
-      <section className="border-b border-slate-200/80 bg-white py-12 sm:py-16 lg:py-20 dark:border-slate-800 dark:bg-slate-950">
-        <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-12 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
+      {/* Redesigned Editorial Hero Section */}
+      <section className="relative overflow-hidden border-b border-slate-200/80 bg-white py-12 sm:py-16 lg:py-20 dark:border-slate-800 dark:bg-slate-950">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 opacity-40 dark:opacity-20"
+          style={{
+            backgroundImage: 'radial-gradient(#cbd5e1 1px, transparent 1px)',
+            backgroundSize: '24px 24px',
+          }}
+        />
+        <div className="relative mx-auto grid max-w-7xl grid-cols-1 items-center gap-12 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
           <motion.div
             initial={{ opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.35 }}
             className="lg:col-span-6"
           >
-            <div className="inline-flex items-center gap-2 rounded-full border border-indigo-200 bg-indigo-50/80 px-3.5 py-1.5 text-xs font-semibold text-[#4F46E5] dark:border-indigo-500/30 dark:bg-indigo-500/15 dark:text-indigo-300">
+            <div className="inline-flex items-center gap-2 rounded-full border border-indigo-200 bg-indigo-50/90 px-3.5 py-1.5 text-xs font-semibold text-[#4F46E5] dark:border-indigo-500/30 dark:bg-indigo-500/15 dark:text-indigo-300">
               <Sparkles className="h-3.5 w-3.5 text-[#10B981]" />
-              Campus-Wide Smart Recovery Network
+              Campus-Wide Smart Recovery Network • Zero External AI
             </div>
 
-            <h1 className="mt-5 font-display text-4xl font-extrabold tracking-tight text-[#0F172A] sm:text-5xl dark:text-white">
+            <h1 className="mt-5 font-display text-4xl font-extrabold leading-[1.1] tracking-tight text-[#0F172A] sm:text-5xl dark:text-white">
               Lost Something?{' '}
               <span className="text-[#4F46E5] dark:text-indigo-400">
                 Let&apos;s Find It Together.
@@ -98,8 +114,8 @@ export default function HomePage() {
 
             <p className="mt-4 max-w-xl text-base leading-relaxed text-slate-600 sm:text-lg dark:text-slate-300">
               Report misplaced electronics, ID cards, notes, and campus essentials in under a
-              minute. Our local Smart Matching engine pairs lost and found reports automatically
-              while protecting ownership proof privately.
+              minute. Weighted local Smart Matching pairs lost and found listings while keeping
+              ownership proof strictly private.
             </p>
 
             {/* Instant Keyword Search Bar */}
@@ -111,7 +127,7 @@ export default function HomePage() {
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search AirPods, Student ID, Casio calculator, Library..."
-                  className="input-field h-12 pl-10 text-sm"
+                  className="input-field h-12 pl-10 text-sm shadow-sm"
                 />
               </div>
               <button type="submit" className="btn-primary h-12 px-6">
@@ -120,8 +136,22 @@ export default function HomePage() {
               </button>
             </form>
 
+            {/* Quick Search Tag Chips */}
+            <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
+              <span className="font-semibold text-slate-400">Trending:</span>
+              {QUICK_SEARCH_CHIPS.map((chip) => (
+                <Link
+                  key={chip}
+                  to={`/browse?q=${encodeURIComponent(chip)}`}
+                  className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 font-medium text-slate-600 transition hover:border-[#4F46E5]/50 hover:text-[#4F46E5] dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
+                >
+                  {chip}
+                </Link>
+              ))}
+            </div>
+
             {/* Primary Dual Actions */}
-            <div className="mt-5 flex flex-wrap items-center gap-3">
+            <div className="mt-6 flex flex-wrap items-center gap-3">
               <Link to="/report/lost" className="btn-secondary">
                 <PlusCircle className="h-4 w-4 text-rose-500" />
                 Report Lost Item
@@ -370,6 +400,47 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* Campus Recovery Stories Strip */}
+      {stories.length > 0 && (
+        <section className="mx-auto mt-14 max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="mb-5 flex items-end justify-between gap-4">
+            <div>
+              <h2 className="font-display text-2xl font-bold text-slate-900 dark:text-white">
+                Campus Recovery Stories
+              </h2>
+              <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                Verified student feedback after reuniting with misplaced belongings.
+              </p>
+            </div>
+            <Link
+              to="/feedback"
+              className="text-sm font-semibold text-[#4F46E5] hover:underline dark:text-indigo-400"
+            >
+              Share yours →
+            </Link>
+          </div>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+            {stories.slice(0, 3).map((story) => (
+              <div key={story._id} className="surface-card p-5">
+                <div className="flex items-center justify-between text-amber-500">
+                  <MessageSquareQuote className="h-5 w-5 text-[#4F46E5]" />
+                  <span className="inline-flex items-center gap-1 text-xs font-bold">
+                    <Star className="h-3.5 w-3.5 fill-current" /> {story.rating}/5
+                  </span>
+                </div>
+                <p className="mt-3 font-display text-sm font-bold text-slate-900 dark:text-white">
+                  {story.subject}
+                </p>
+                <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                  &ldquo;{story.message}&rdquo;
+                </p>
+                <p className="mt-3 text-[11px] font-semibold text-slate-400">— {story.name}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }
