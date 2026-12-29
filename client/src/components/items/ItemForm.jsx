@@ -1,6 +1,6 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { CheckCircle2, Info, Send } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { AlertTriangle, CheckCircle2, Info, Send } from 'lucide-react';
 import toast from 'react-hot-toast';
 import ImageDropzone from './ImageDropzone';
 import SmartMatchPanel from './SmartMatchPanel';
@@ -40,6 +40,40 @@ export default function ItemForm({
   const [newFiles, setNewFiles] = useState([]);
   const [submitting, setSubmitting] = useState(false);
   const [createdResult, setCreatedResult] = useState(null);
+  const [duplicates, setDuplicates] = useState([]);
+
+  // Check for similar same-type active listings while drafting a new report.
+  useEffect(() => {
+    if (isEdit || form.title.trim().length < 4) {
+      setDuplicates([]);
+      return undefined;
+    }
+    const timer = setTimeout(() => {
+      itemService
+        .checkDuplicates({
+          title: form.title,
+          type: form.type,
+          category: form.category,
+          colour: form.colour,
+          brand: form.brand,
+          location: form.location,
+          description: form.description,
+        })
+        .then((res) => setDuplicates(res.duplicates || []))
+        .catch(() => setDuplicates([]));
+    }, 350);
+
+    return () => clearTimeout(timer);
+  }, [
+    isEdit,
+    form.title,
+    form.type,
+    form.category,
+    form.colour,
+    form.brand,
+    form.location,
+    form.description,
+  ]);
 
   const handleChange = (e) => {
     setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
@@ -138,6 +172,37 @@ export default function ItemForm({
           Smart Matching engine automatically detects high-confidence matches.
         </p>
       </div>
+
+      {/* Duplicate Listing Detection Warning */}
+      {duplicates.length > 0 && (
+        <div className="rounded-xl border border-amber-200 bg-amber-50/80 p-4 text-xs dark:border-amber-500/30 dark:bg-amber-950/30">
+          <div className="flex items-start gap-2.5 text-amber-900 dark:text-amber-200">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+            <div className="flex-1">
+              <p className="font-bold">Possible Duplicate Listing Detected</p>
+              <p className="mt-0.5 text-amber-800 dark:text-amber-300">
+                Similar active {form.type} listing(s) already exist on FindIt. Check before submitting a duplicate:
+              </p>
+              <ul className="mt-2 space-y-1">
+                {duplicates.map((dup) => (
+                  <li key={dup.item._id} className="flex items-center justify-between gap-2">
+                    <span className="font-semibold">
+                      • {dup.item.title} ({dup.score}% similar • {dup.item.location})
+                    </span>
+                    <Link
+                      to={`/items/${dup.item._id}`}
+                      target="_blank"
+                      className="font-bold text-[#4F46E5] hover:underline dark:text-indigo-300"
+                    >
+                      Inspect →
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
         <div className="sm:col-span-2">
