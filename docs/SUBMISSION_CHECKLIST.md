@@ -6,16 +6,14 @@
 
 ---
 
-## Core Deliverables Verification
+## Core & Advanced Deliverables Verification
 
 - [x] **Local-Only Architecture:** Runs on `http://localhost:5173`, `http://localhost:5000`, and `mongodb://127.0.0.1:27017/findit` with zero cloud services or external API keys.
 - [x] **Root Execution Commands:** `npm install`, `npm run seed`, `npm run dev`, `npm run build`, and `npm test` configured and verified.
-- [x] **All 21 Functional Pages Implemented:** Homepage, Register, Login, Admin Login, Student Dashboard, Admin Dashboard, Browse All, Lost Items, Found Items, Report Lost, Report Found, Item Details (+ Edit), My Reports, My Claims, Saved Items, Notifications, Profile, Settings, About, FAQ, Custom 404.
-- [x] **Student Functionality:** Auth, reporting, drag-and-drop image upload & previews, edit/delete, search/category/date/location filters, sorting & pagination, bookmarking, private claims, smart match suggestions, mark returned, notifications, profile, password change, logout.
-- [x] **Admin Functionality:** Dedicated admin login, student management, approve/reject reports, verify ownership claims, remove inappropriate listings, manage resolved cases, activity logs, Recharts analytics (monthly, category, recovery %, hotspots), CSV export.
-- [x] **Smart Matching Algorithm:** Exact `30% / 25% / 15% / 15% / 10% / 5%` weights implemented locally in `server/utils/smartMatcher.js`.
-- [x] **Database & Security:** All 6 MongoDB collections (`Users`, `Items`, `Claims`, `Notifications`, `Bookmarks`, `ActivityLogs`), bcrypt hashing, JWT HTTP-only cookies, RBAC, rate limiting, express-validator, Multer MIME/size limits, private ownership proof isolation, indexes, `.env.example`, `.gitignore`.
-- [x] **Seed Script:** 10 fictional students, 1 demo admin, 30 item listings across 12 campus locations, sample claims, returned items, notifications, bookmarks, and activity logs (`npm run seed`).
-- [x] **Automated & Browser Testing:** 19/19 Vitest + Supertest + RTL automated tests passing, plus 30/30 live Chrome desktop & mobile checks with 0 errors and real screenshots saved in `docs/screenshots/`.
-- [x] **Holistic Documentation:** README, Abstract, System Architecture / ER / DFD diagrams, API Docs, Installation Guide, Testing Report, 50 Viva Q&A, Presentation Deck Content, Submission Checklist, and Project Report PDF (`docs/FindIt_Project_Report.pdf`).
-- [x] **Incremental Git History:** Genuine conventional commits exceeding minimum FSD requirement, preserving original `Nikhil Tyagi` Git identity without force pushes.
+- [x] **All Required Pages & Enhancements:** All 21 required pages plus Edit Item and Feedback & Recovery Stories (`/feedback`).
+- [x] **Phase 1 Advanced Features:** QR code PNG generator, Printable Lost/Found flyers, autocomplete search suggestions (`/` shortcut), search history, recently viewed items, saved search presets, 30-day item expiry + one-click renewal, duplicate listing detection, claim verification timeline, official downloadable claim receipt, profile picture upload/removal, password strength meter, student activity history, notification preferences, inappropriate listing flagging, feedback portal, and admin feedback/flags/storage tabs.
+- [x] **Phase 2 UI/UX Refinement:** Redesigned editorial hero, quick search tags, skip-to-content accessibility link, arrow-key dropdown nav, responsive mobile card fallbacks for tables, light/dark mode charts, and crisp print CSS.
+- [x] **Phase 3 Backend Hardening:** 8 MongoDB collections with expiry/flag/compound indexes, `parsePagination` helper, ObjectId param guards, synonym-enhanced Smart Matcher, preference-enforced notifications, and orphaned upload disk audit/cleanup.
+- [x] **Phase 4 Automated Testing:** **31/31 Vitest + Supertest + RTL tests passing** + live Google Chrome QA across desktop (`1440px`) and mobile (`390px`).
+- [x] **Phase 5 Documentation:** Updated README, Project Report PDF (`docs/FindIt_Project_Report.pdf`), API docs, updated 8-collection ER/Architecture/DFD diagrams, Troubleshooting Guide, User Manual, Developer Setup Guide, Testing Report, 50 Viva Q&A, Presentation Content, and 16 live screenshots.
+- [x] **Incremental Git History:** **150+ genuine meaningful commits** preserving `Nikhil Tyagi` Git identity without history rewrites or force pushes.

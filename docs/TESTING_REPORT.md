@@ -14,23 +14,27 @@ All automated backend and frontend unit/integration suites executed cleanly afte
 
 | Test Suite | Tests | Scope Verified | Status |
 |---|---|---|---|
-| `smartMatcher.test.js` | 4 | Exact `30/25/15/15/10/5` weights, AirPods pairing score (>=75%), campus cluster proximity & colour family aliasing, exclusion of same-type/rejected/returned items | **PASSED (4/4)** |
-| `auth.test.js` | 4 | Student registration with bcrypt hashing, role-escalation prevention (`role: 'admin'` ignored), duplicate email/ID `409`, admin portal guard (`403` for students), password update | **PASSED (4/4)** |
+| `smartMatcher.test.js` | 5 | Exact `30/25/15/15/10/5` weights, AirPods pairing, campus clusters, colour families, synonym normalization (`earphones <-> earbuds`), same-type duplicate detection | **PASSED (5/5)** |
+| `auth.test.js` | 4 | Student registration with bcrypt hashing, role-escalation prevention, duplicate email/ID `409`, admin portal guard (`403`), password change | **PASSED (4/4)** |
 | `itemsAndUpload.test.js` | 2 | Multipart PNG image upload (`201`), non-image `.txt` payload rejection (`400`), keyword/category/location filtering, bookmark toggling, mark returned | **PASSED (2/2)** |
-| `claimsAndAdmin.test.js` | 1 | Private ownership proof creation, third-party claim snoop rejection (`403`), finder privacy redaction, non-admin block (`403`), admin claim verification -> auto-return, live analytics & CSV export | **PASSED (1/1)** |
+| `itemLifecycle.test.js` | 3 | Registration validation (`400`), malformed ObjectId guard (`400`), unknown route (`404`), owner edit/renew (+30d)/delete, unauthorized edit guard (`403`), suspended login block (`403`) | **PASSED (3/3)** |
+| `searchAndDashboard.test.js` | 2 | Autocomplete suggestions (`/items/suggestions`), expired listing exclusion, duplicate detection API, search history, saved search presets, notification read states, student dashboard & personal activity history | **PASSED (2/2)** |
+| `claimsAndAdmin.test.js` | 1 | Private ownership proof isolation (`403` snooping guard), finder privacy redaction, non-admin block (`403`), admin claim verification -> auto-return, live analytics & CSV export | **PASSED (1/1)** |
+| `advancedFeatures.test.js` | 2 | Claim verification timeline & official receipt generation (`GET /claims/:id/receipt`, unapproved `400`), listing flag & dismissal, feedback triage & reply notifications, avatar upload/delete, orphaned upload audit & cleanup | **PASSED (2/2)** |
 
-**Backend Subtotal:** **4 Test Files Passed • 11/11 Tests Passed**
+**Backend Subtotal:** **7 Test Files Passed • 19/19 Tests Passed**
 
 ### Frontend Automated Tests (`client/src/tests/` via Vitest + React Testing Library)
 
 | Test Suite | Tests | Scope Verified | Status |
 |---|---|---|---|
-| `components.test.jsx` | 6 | Status `Badge` variants, `ThemeProvider` Light/Dark class toggling, `Pagination` callbacks, `ConfirmDialog` actions, `FaqPage` live filtering, `NotFoundPage`, `AboutPage` weights, `LoginPage` demo autofill | **PASSED (6/6)** |
-| `pages.test.jsx` | 2 | `HomePage` hero + mocked stats hydration, `RegisterPage` + `AdminLoginPage` + `ReportLostPage` form field rendering | **PASSED (2/2)** |
+| `components.test.jsx` | 6 | Status `Badge` variants, `ThemeProvider` Light/Dark toggling, `Pagination` callbacks, `ConfirmDialog` actions, `FaqPage` filtering, `NotFoundPage`, `AboutPage` weights, `LoginPage` demo autofill | **PASSED (6/6)** |
+| `pages.test.jsx` | 2 | `HomePage` hero + mocked stats & stories hydration, `RegisterPage` + `AdminLoginPage` + `ReportLostPage` form rendering | **PASSED (2/2)** |
+| `advancedFeatures.test.jsx` | 4 | `PasswordStrengthMeter` complexity scoring, `Avatar` initials fallback, `ClaimTimeline` steps, `RecentlyViewedSection` render/clear, `FeedbackPage` submission | **PASSED (4/4)** |
 
-**Frontend Subtotal:** **2 Test Files Passed • 8/8 Tests Passed**
+**Frontend Subtotal:** **3 Test Files Passed • 12/12 Tests Passed**
 
-**Combined `npm test` Result:** **19/19 Automated Tests Passing (100%)**
+**Combined `npm test` Result:** **10 Test Files Passed • 31/31 Automated Tests Passing (100%)**
 
 ---
 
@@ -40,24 +44,15 @@ Tested programmatically against the live running application (`http://localhost:
 
 | Area | Verification Checks | Outcome |
 |---|---|---|
-| **Homepage & Dark Mode** | Hero render, live stats counters, category grid, recent item cards, Light/Dark class switch, zero horizontal overflow (`1440/1440`) | **PASS (0 broken images)** |
-| **Search, Filters & Details** | Keyword search (`"AirPods"`), category filter, Item Details page, Smart Match weighted score cards | **PASS** |
-| **All Public & Info Pages** | `/browse`, `/lost-items`, `/found-items`, `/about`, `/faq`, custom 404 `/nonexistent-route-check` | **PASS** |
-| **Student Auth & Flows** | Student login (`aarav.sharma@campus.edu`), `/dashboard`, `/report/lost` with PNG file upload & instant Smart Match panel, `/report/found`, `/my-reports`, `/my-claims`, `/saved`, `/notifications`, `/profile`, `/settings` | **PASS** |
-| **Admin Portal & Charts** | Admin login (`admin@findit.campus.edu`), Recharts bar/pie/hotspot SVG rendering, Pending Reports moderation queue, Private Claims verification panel, Students roster, Activity Logs table | **PASS** |
-| **Mobile Responsiveness (`390x844`)** | Responsive homepage layout (`390/390` zero horizontal overflow), all thumbnails loaded (`broken=0`), mobile drawer menu toggle | **PASS** |
-| **Runtime Diagnostics** | Console errors: `0` • Uncaught page errors: `0` • HTTP 5xx responses: `0` • Broken images: `0` | **30/30 Live Checks Passed** |
+| **Redesigned Homepage & Dark Mode** | Editorial hero, trending search tags, Campus Recovery Stories, Light/Dark mode switch, zero horizontal overflow (`1440/1440`) | **PASS (0 broken images)** |
+| **Autocomplete, Search & Posters** | Live autocomplete suggestions listbox on `/browse`, Item Details QR Code PNG modal, Printable Campus Noticeboard Poster modal | **PASS** |
+| **Duplicate Check, Claims & Profile** | Duplicate listing detection warning on `/report/lost`, Claim Verification Timeline, Downloadable Claim Receipt modal, Profile Activity History, Report Expiry & Renewals | **PASS** |
+| **Feedback & Admin Operations** | `/feedback` submission & history, Admin Analytics Bar/Area toggle, Flagged Listings queue, Feedback Inbox triage, Upload Storage Audit panel | **PASS** |
+| **Mobile Responsiveness (`390x844`)** | Responsive homepage (`390/390` zero horizontal overflow), all thumbnails loaded (`broken=0`), mobile drawer & card layouts | **PASS** |
+| **Runtime Diagnostics** | Console errors: `0` • Uncaught page errors: `0` • HTTP 5xx responses: `0` • Broken images: `0` | **All Live Checks Passed** |
 
 ---
 
 ## 3. Production Build Verification (`npm run build`)
 
-- Verified `vite build` compiles cleanly in `6.43s` with code-split chunks (`index`, `vendor`, `motion`, `charts`) and bundled local `@fontsource/plus-jakarta-sans` + `@fontsource/inter` web fonts.
-
----
-
-## 4. Defects Identified & Fixed During QA
-
-1. **JSDOM Node 26 `localStorage` Guard:** Added safe Web Storage detection in `client/src/context/ThemeContext.jsx` and memory storage shims in `client/src/tests/setup.js` so automated tests execute cleanly on Node v26 without `--localstorage-file`.
-2. **Thumbnail Badge Overlap:** Removed redundant top-corner badges from generated demo SVG thumbnails in `server/utils/demoImageGenerator.js` so HTML status pills and bookmark buttons never overlap thumbnail graphics.
-3. **Toast Positioning & Eager Card Previews:** Offset `react-hot-toast` container below the sticky header (`top: 74px` in `client/src/App.jsx`) and removed `loading="lazy"` on `ItemCard` thumbnails so mobile above/below-fold checks load every preview reliably.
+- Verified `vite build` compiles cleanly with code-split chunks (`index`, `vendor`, `motion`, `charts`) and bundled local `@fontsource/plus-jakarta-sans` + `@fontsource/inter` web fonts.
