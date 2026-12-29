@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Eye, EyeOff, UserPlus } from 'lucide-react';
 import toast from 'react-hot-toast';
+import PasswordStrengthMeter from '../../components/common/PasswordStrengthMeter';
 import { useAuth } from '../../context/AuthContext';
 import { getErrorMessage } from '../../utils/formatters';
 
@@ -28,12 +29,6 @@ export default function RegisterPage() {
   const handleChange = (e) => {
     setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
   };
-
-  const passwordScore =
-    (form.password.length >= 6 ? 1 : 0) +
-    (/[A-Z]/.test(form.password) ? 1 : 0) +
-    (/[0-9]/.test(form.password) ? 1 : 0) +
-    (/[^A-Za-z0-9]/.test(form.password) ? 1 : 0);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -174,22 +169,7 @@ export default function RegisterPage() {
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
               </div>
-              {form.password && (
-                <div className="mt-1.5 flex gap-1">
-                  {[1, 2, 3, 4].map((level) => (
-                    <span
-                      key={level}
-                      className={`h-1 flex-1 rounded-full ${
-                        passwordScore >= level
-                          ? passwordScore >= 3
-                            ? 'bg-[#10B981]'
-                            : 'bg-amber-400'
-                          : 'bg-slate-200 dark:bg-slate-700'
-                      }`}
-                    />
-                  ))}
-                </div>
-              )}
+              <PasswordStrengthMeter password={form.password} />
             </div>
 
             <div>

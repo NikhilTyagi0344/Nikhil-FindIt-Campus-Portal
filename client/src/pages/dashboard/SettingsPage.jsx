@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { BellRing, KeyRound, Laptop, Moon, Sun } from 'lucide-react';
 import toast from 'react-hot-toast';
+import PasswordStrengthMeter from '../../components/common/PasswordStrengthMeter';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 import { authService } from '../../services/authService';
@@ -226,6 +227,8 @@ export default function SettingsPage() {
             />
           </div>
         </div>
+
+        <PasswordStrengthMeter password={passwords.newPassword} />
 
         <div className="flex justify-end">
           <button type="submit" disabled={changingPass} className="btn-primary text-xs">
