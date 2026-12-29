@@ -8,6 +8,8 @@ import Claim from '../models/Claim.js';
 import Notification from '../models/Notification.js';
 import Bookmark from '../models/Bookmark.js';
 import ActivityLog from '../models/ActivityLog.js';
+import Feedback from '../models/Feedback.js';
+import ListingFlag from '../models/ListingFlag.js';
 import { SEED_ITEMS, SEED_USERS } from './seedData.js';
 import { generateDemoItemImage } from '../utils/demoImageGenerator.js';
 
@@ -33,6 +35,8 @@ async function seedDatabase() {
       ActivityLog.deleteMany({}),
       Notification.deleteMany({}),
       Bookmark.deleteMany({}),
+      ListingFlag.deleteMany({}),
+      Feedback.deleteMany({}),
       Claim.deleteMany({}),
       Item.deleteMany({}),
       User.deleteMany({}),
@@ -61,6 +65,11 @@ async function seedDatabase() {
         entry.returnedToIdx !== undefined ? createdUsers[entry.returnedToIdx]._id : null;
 
       const localDemoImage = generateDemoItemImage(entry, i);
+      // Set Aarav's first item to expire in 3 days so expiry countdown & renewal UI show immediately.
+      const defaultExpiry = new Date(
+        (entry.createdAt ? entry.createdAt.getTime() : Date.now()) + 30 * 24 * 60 * 60 * 1000
+      );
+      const itemExpiry = i === 0 ? new Date(Date.now() + 3 * 24 * 60 * 60 * 1000) : defaultExpiry;
 
       const item = await Item.create({
         title: entry.title,
@@ -80,6 +89,9 @@ async function seedDatabase() {
         approvedBy: entry.approvalStatus === 'approved' ? adminUser._id : null,
         returnedAt: entry.returnedAt || null,
         returnedTo,
+        expiresAt: itemExpiry,
+        flagsCount: i === 18 ? 1 : 0,
+        isFlagged: i === 18,
         viewsCount: Math.floor(Math.random() * 48) + 6,
         createdAt: entry.createdAt,
         updatedAt: entry.createdAt,
@@ -99,37 +111,75 @@ async function seedDatabase() {
         item: casioFound._id,
         claimant: createdUsers[3]._id, // Rohan Verma
         status: 'pending',
+        receiptNumber: 'FND-20261227-RV01',
         ownershipProof:
           'My initials "R.V." are etched on the back battery cover and there is a small blue tape tab on the inside of the slide lid.',
         identifyingMarks: 'Scratch above the SHIFT key and ME-2024 roll label inside cover.',
         contactPhone: createdUsers[3].phone,
         lostDateApprox: casioFound.dateLostOrFound,
+        timeline: [
+          {
+            status: 'pending',
+            label: 'Claim Submitted',
+            note: 'Private ownership evidence submitted by Rohan Verma.',
+            actorName: createdUsers[3].name,
+            timestamp: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000),
+          },
+        ],
       },
       {
         item: sonyFound._id,
         claimant: createdUsers[5]._id, // Kabir Malhotra
         status: 'pending',
+        receiptNumber: 'FND-20261228-KM02',
         ownershipProof:
           'Inside the zipped cable pocket is a gold 3.5mm-to-airline adapter and my custom preset EQ named "Studio Warm".',
         identifyingMarks: 'Tiny scuff on the left hinge cup.',
         contactPhone: createdUsers[5].phone,
         lostDateApprox: sonyFound.dateLostOrFound,
+        timeline: [
+          {
+            status: 'pending',
+            label: 'Claim Submitted',
+            note: 'Private ownership evidence submitted by Kabir Malhotra.',
+            actorName: createdUsers[5].name,
+            timestamp: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000),
+          },
+        ],
       },
       {
         item: fossilFound._id,
         claimant: createdUsers[1]._id, // Aarav Sharma
         status: 'rejected',
+        receiptNumber: 'FND-20261224-AS03',
         ownershipProof: 'Brown leather wallet possibly containing an old bus pass.',
         identifyingMarks: 'Unsure of exact receipt.',
         contactPhone: createdUsers[1].phone,
         adminNotes: 'Claimant details did not match the metro card ID and printed receipt inside.',
         reviewedBy: adminUser._id,
         reviewedAt: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000),
+        timeline: [
+          {
+            status: 'pending',
+            label: 'Claim Submitted',
+            note: 'Private ownership evidence submitted by Aarav Sharma.',
+            actorName: createdUsers[1].name,
+            timestamp: new Date(Date.now() - 4 * 24 * 60 * 60 * 1000),
+          },
+          {
+            status: 'rejected',
+            label: 'Verification Declined',
+            note: 'Claimant details did not match the metro card ID and printed receipt inside.',
+            actorName: adminUser.name,
+            timestamp: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000),
+          },
+        ],
       },
       {
         item: dellReturned._id,
         claimant: createdUsers[1]._id, // Aarav Sharma
         status: 'approved',
+        receiptNumber: 'FND-20261116-AS04',
         ownershipProof:
           'Original Dell 65W charger with Velcro cable wrap marked with green electrical tape near the USB-C tip.',
         identifyingMarks: 'Green tape loop near plug.',
@@ -137,8 +187,72 @@ async function seedDatabase() {
         adminNotes: 'Matched serial tag and green tape loop at Campus Security Desk.',
         reviewedBy: adminUser._id,
         reviewedAt: dellReturned.returnedAt,
+        timeline: [
+          {
+            status: 'pending',
+            label: 'Claim Submitted',
+            note: 'Private ownership evidence submitted by Aarav Sharma.',
+            actorName: createdUsers[1].name,
+            timestamp: new Date(dellReturned.returnedAt.getTime() - 24 * 60 * 60 * 1000),
+          },
+          {
+            status: 'approved',
+            label: 'Verified & Approved',
+            note: 'Matched serial tag and green tape loop at Campus Security Desk.',
+            actorName: adminUser.name,
+            timestamp: dellReturned.returnedAt,
+          },
+        ],
       },
     ]);
+
+    // Seed sample Feedback & Recovery Stories plus 1 Flagged Listing for Admin triage
+    await Feedback.insertMany([
+      {
+        user: createdUsers[1]._id,
+        name: createdUsers[1].name,
+        email: createdUsers[1].email,
+        type: 'recovery_story',
+        rating: 5,
+        subject: 'Recovered my Dell charger within 24 hours!',
+        message: 'Smart Matching paired my lost charger inquiry with the Computer Science Lab post right away, and pickup at Security Desk was smooth.',
+        status: 'resolved',
+        adminReply: 'Thrilled to hear FindIt helped recover your charger quickly!',
+        reviewedBy: adminUser._id,
+        reviewedAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000),
+      },
+      {
+        user: createdUsers[2]._id,
+        name: createdUsers[2].name,
+        email: createdUsers[2].email,
+        type: 'feature',
+        rating: 5,
+        subject: 'Printable QR flyers for Central Library bulletin boards',
+        message: 'Having QR codes on lost item posters makes it super easy for students walking past library boards to scan and verify found items.',
+        status: 'new',
+      },
+      {
+        user: createdUsers[3]._id,
+        name: createdUsers[3].name,
+        email: createdUsers[3].email,
+        type: 'general',
+        rating: 4,
+        subject: 'Great dark mode readability during late evening lab hours',
+        message: 'The dark theme contrast and instant search suggestions save a lot of time.',
+        status: 'reviewed',
+        adminReply: 'Thank you Rohan! Keep the feedback coming.',
+        reviewedBy: adminUser._id,
+        reviewedAt: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000),
+      },
+    ]);
+
+    await ListingFlag.create({
+      item: createdItems[18]._id,
+      reportedBy: createdUsers[4]._id,
+      reason: 'duplicate',
+      details: 'Possible duplicate flash drive report posted near Academic Block B earlier this week.',
+      status: 'open',
+    });
 
     // Seed Bookmarks for primary demo student (Aarav Sharma) and others
     await Bookmark.insertMany([
