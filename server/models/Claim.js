@@ -65,6 +65,23 @@ const claimSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+    receiptNumber: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    timeline: {
+      type: [
+        {
+          status: { type: String, required: true },
+          label: { type: String, required: true },
+          note: { type: String, default: '' },
+          actorName: { type: String, default: 'System' },
+          timestamp: { type: Date, default: Date.now },
+        },
+      ],
+      default: [],
+    },
   },
   {
     timestamps: true,
@@ -75,6 +92,7 @@ const claimSchema = new mongoose.Schema(
 claimSchema.index({ item: 1, claimant: 1 });
 claimSchema.index({ claimant: 1, createdAt: -1 });
 claimSchema.index({ status: 1, createdAt: -1 });
+claimSchema.index({ receiptNumber: 1 }, { sparse: true });
 
 const Claim = mongoose.model('Claim', claimSchema);
 export default Claim;
