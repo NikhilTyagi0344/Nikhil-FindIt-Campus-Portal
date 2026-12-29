@@ -9,8 +9,8 @@ const STORAGE_KEY = 'findit_theme';
  */
 export function ThemeProvider({ children }) {
   const [theme, setThemeState] = useState(() => {
-    if (typeof window === 'undefined') return 'light';
-    return localStorage.getItem(STORAGE_KEY) || 'light';
+    if (typeof window === 'undefined' || !window.localStorage?.getItem) return 'light';
+    return window.localStorage.getItem(STORAGE_KEY) || 'light';
   });
 
   const [systemDark, setSystemDark] = useState(() => {
@@ -31,7 +31,9 @@ export function ThemeProvider({ children }) {
   useEffect(() => {
     const root = document.documentElement;
     root.classList.toggle('dark', isDark);
-    localStorage.setItem(STORAGE_KEY, theme);
+    if (typeof window !== 'undefined' && window.localStorage?.setItem) {
+      window.localStorage.setItem(STORAGE_KEY, theme);
+    }
   }, [isDark, theme]);
 
   const setTheme = (nextTheme) => {
