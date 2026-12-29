@@ -1,4 +1,7 @@
+import { useState } from 'react';
 import {
+  Area,
+  AreaChart,
   Bar,
   BarChart,
   CartesianGrid,
@@ -34,6 +37,7 @@ const CHART_COLORS = [
  */
 export default function AdminAnalyticsPanel({ analytics }) {
   const { isDark } = useTheme();
+  const [trendMode, setTrendMode] = useState('bar');
   const axisColor = isDark ? '#94A3B8' : '#64748B';
   const gridColor = isDark ? '#1E293B' : '#E2E8F0';
   const tooltipStyle = {
@@ -92,26 +96,67 @@ export default function AdminAnalyticsPanel({ analytics }) {
 
       {/* Charts Grid */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* Monthly Reports BarChart */}
+        {/* Monthly Reports Bar / Area Chart */}
         <div className="surface-card p-5 lg:col-span-7">
-          <h3 className="font-display text-base font-bold text-slate-900 dark:text-white">
-            Monthly Lost, Found &amp; Returned Trends
-          </h3>
-          <p className="mb-4 text-xs text-slate-500 dark:text-slate-400">
-            Aggregated across recent reporting months in MongoDB.
-          </p>
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="font-display text-base font-bold text-slate-900 dark:text-white">
+                Monthly Lost, Found &amp; Returned Trends
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Aggregated across recent reporting months in MongoDB.
+              </p>
+            </div>
+            <div className="inline-flex rounded-xl border border-slate-200 p-0.5 text-xs dark:border-slate-700">
+              <button
+                type="button"
+                onClick={() => setTrendMode('bar')}
+                className={`rounded-lg px-2.5 py-1 font-semibold ${
+                  trendMode === 'bar'
+                    ? 'bg-[#4F46E5] text-white'
+                    : 'text-slate-500 hover:text-slate-800 dark:text-slate-400'
+                }`}
+              >
+                Bars
+              </button>
+              <button
+                type="button"
+                onClick={() => setTrendMode('area')}
+                className={`rounded-lg px-2.5 py-1 font-semibold ${
+                  trendMode === 'area'
+                    ? 'bg-[#4F46E5] text-white'
+                    : 'text-slate-500 hover:text-slate-800 dark:text-slate-400'
+                }`}
+              >
+                Area
+              </button>
+            </div>
+          </div>
           <div className="h-72 w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={analytics?.monthlyReports || []}>
-                <CartesianGrid strokeDasharray="3 3" stroke={gridColor} />
-                <XAxis dataKey="month" stroke={axisColor} fontSize={12} />
-                <YAxis stroke={axisColor} fontSize={12} allowDecimals={false} />
-                <Tooltip contentStyle={tooltipStyle} />
-                <Legend wrapperStyle={{ fontSize: '12px' }} />
-                <Bar dataKey="lost" name="Lost" fill="#F43F5E" radius={[6, 6, 0, 0]} />
-                <Bar dataKey="found" name="Found" fill="#4F46E5" radius={[6, 6, 0, 0]} />
-                <Bar dataKey="returned" name="Returned" fill="#10B981" radius={[6, 6, 0, 0]} />
-              </BarChart>
+              {trendMode === 'area' ? (
+                <AreaChart data={analytics?.monthlyReports || []}>
+                  <CartesianGrid strokeDasharray="3 3" stroke={gridColor} />
+                  <XAxis dataKey="month" stroke={axisColor} fontSize={12} />
+                  <YAxis stroke={axisColor} fontSize={12} allowDecimals={false} />
+                  <Tooltip contentStyle={tooltipStyle} />
+                  <Legend wrapperStyle={{ fontSize: '12px' }} />
+                  <Area type="monotone" dataKey="lost" name="Lost" stroke="#F43F5E" fill="#F43F5E" fillOpacity={0.18} />
+                  <Area type="monotone" dataKey="found" name="Found" stroke="#4F46E5" fill="#4F46E5" fillOpacity={0.2} />
+                  <Area type="monotone" dataKey="returned" name="Returned" stroke="#10B981" fill="#10B981" fillOpacity={0.25} />
+                </AreaChart>
+              ) : (
+                <BarChart data={analytics?.monthlyReports || []}>
+                  <CartesianGrid strokeDasharray="3 3" stroke={gridColor} />
+                  <XAxis dataKey="month" stroke={axisColor} fontSize={12} />
+                  <YAxis stroke={axisColor} fontSize={12} allowDecimals={false} />
+                  <Tooltip contentStyle={tooltipStyle} />
+                  <Legend wrapperStyle={{ fontSize: '12px' }} />
+                  <Bar dataKey="lost" name="Lost" fill="#F43F5E" radius={[6, 6, 0, 0]} />
+                  <Bar dataKey="found" name="Found" fill="#4F46E5" radius={[6, 6, 0, 0]} />
+                  <Bar dataKey="returned" name="Returned" fill="#10B981" radius={[6, 6, 0, 0]} />
+                </BarChart>
+              )}
             </ResponsiveContainer>
           </div>
         </div>
