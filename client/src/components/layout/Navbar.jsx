@@ -17,10 +17,10 @@ import {
   X,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import Avatar from '../common/Avatar';
 import Logo from '../common/Logo';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
-import { getInitials } from '../../utils/formatters';
 
 /**
  * Responsive primary navigation bar with quick report links, theme switch,
@@ -62,6 +62,12 @@ export default function Navbar() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur-md dark:border-slate-800 dark:bg-slate-950/90">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-[#4F46E5] focus:px-3 focus:py-1.5 focus:text-xs focus:font-bold focus:text-white"
+      >
+        Skip to content
+      </a>
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         <Link to="/" className="shrink-0" onClick={() => setMobileOpen(false)}>
           <Logo size="md" />
@@ -83,6 +89,9 @@ export default function Navbar() {
           </NavLink>
           <NavLink to="/faq" className={navLinkClass}>
             FAQ
+          </NavLink>
+          <NavLink to="/feedback" className={navLinkClass}>
+            Feedback
           </NavLink>
         </nav>
 
@@ -135,12 +144,7 @@ export default function Navbar() {
                   onClick={() => setUserMenuOpen((prev) => !prev)}
                   className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white p-1 pr-2.5 transition hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900"
                 >
-                  <span
-                    className="flex h-7 w-7 items-center justify-center rounded-lg text-xs font-bold text-white"
-                    style={{ backgroundColor: user?.avatarColor || '#4F46E5' }}
-                  >
-                    {getInitials(user?.name)}
-                  </span>
+                  <Avatar user={user} size="sm" />
                   <span className="hidden max-w-[100px] truncate text-xs font-semibold text-slate-800 md:inline dark:text-slate-100">
                     {user?.name?.split(' ')[0]}
                   </span>
@@ -282,6 +286,7 @@ export default function Navbar() {
               { to: '/found-items', label: 'Found Items' },
               { to: '/about', label: 'About FindIt' },
               { to: '/faq', label: 'FAQ & Help' },
+              { to: '/feedback', label: 'Share Feedback' },
               ...(!isAuthenticated
                 ? [
                     { to: '/login', label: 'Student Login' },

@@ -83,6 +83,11 @@ export default function Footer() {
                 </Link>
               </li>
               <li>
+                <Link to="/feedback" className="hover:text-[#4F46E5]">
+                  Feedback &amp; Recovery Stories
+                </Link>
+              </li>
+              <li>
                 <Link to="/login" className="hover:text-[#4F46E5]">
                   Student Portal Login
                 </Link>
