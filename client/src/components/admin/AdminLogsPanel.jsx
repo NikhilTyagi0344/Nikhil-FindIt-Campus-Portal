@@ -82,7 +82,26 @@ export default function AdminLogsPanel() {
         <TableSkeleton rows={6} />
       ) : (
         <>
-          <div className="surface-card overflow-x-auto p-4">
+          <div className="space-y-2.5 md:hidden">
+            {logs.map((entry) => (
+              <div key={entry._id} className="surface-card space-y-1.5 p-3.5 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-[11px] font-semibold text-[#4F46E5] dark:bg-slate-800 dark:text-indigo-300">
+                    {entry.action}
+                  </span>
+                  <span className="text-[11px] text-slate-400">
+                    {formatDateTime(entry.createdAt)}
+                  </span>
+                </div>
+                <p className="text-slate-700 dark:text-slate-200">{entry.details}</p>
+                <p className="text-[11px] text-slate-500">
+                  {entry.actorName} ({entry.actorRole}) • {entry.entityType}
+                </p>
+              </div>
+            ))}
+          </div>
+
+          <div className="surface-card hidden overflow-x-auto p-4 md:block">
             <table className="w-full text-left text-xs">
               <thead>
                 <tr className="border-b border-slate-200 uppercase text-slate-400 dark:border-slate-800">
