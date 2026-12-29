@@ -6,25 +6,40 @@ import {
   Building2,
   Calendar,
   CheckCircle2,
+  Clock,
   Edit3,
   Eye,
+  Flag,
   MapPin,
+  Printer,
+  QrCode,
+  RefreshCw,
   Share2,
   ShieldCheck,
   Tag,
   Trash2,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import Avatar from '../../components/common/Avatar';
 import Badge from '../../components/common/Badge';
 import CategoryIcon from '../../components/common/CategoryIcon';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 import { PageLoader } from '../../components/common/Skeleton';
 import ClaimModal from '../../components/items/ClaimModal';
+import FlagItemModal from '../../components/items/FlagItemModal';
+import ItemQrModal from '../../components/items/ItemQrModal';
+import PrintablePosterModal from '../../components/items/PrintablePosterModal';
 import SmartMatchPanel from '../../components/items/SmartMatchPanel';
 import { useAuth } from '../../context/AuthContext';
+import { useRecentlyViewed } from '../../hooks/useRecentlyViewed';
 import { itemService } from '../../services/itemService';
 import { bookmarkService } from '../../services/portalServices';
-import { formatDate, getErrorMessage, getInitials, resolveImageUrl } from '../../utils/formatters';
+import {
+  formatDate,
+  getErrorMessage,
+  getExpiryStatus,
+  resolveImageUrl,
+} from '../../utils/formatters';
 
 /**
  * Page 12: Rich Item Details view with photo gallery switcher, bookmarking,
@@ -45,9 +60,13 @@ export default function ItemDetailsPage() {
   const [error, setError] = useState('');
 
   const [claimModalOpen, setClaimModalOpen] = useState(false);
+  const [qrModalOpen, setQrModalOpen] = useState(false);
+  const [posterModalOpen, setPosterModalOpen] = useState(false);
+  const [flagModalOpen, setFlagModalOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [returnDialogOpen, setReturnDialogOpen] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
+  const { recordViewedItem } = useRecentlyViewed();
 
   const loadItem = useCallback(async () => {
     try {
@@ -60,6 +79,7 @@ export default function ItemDetailsPage() {
       setMyClaim(data.myClaim || null);
       setTotalClaimsCount(data.totalClaimsCount || 0);
       setActiveImgIdx(0);
+      recordViewedItem(data.item);
     } catch (err) {
       setError(getErrorMessage(err));
     } finally {
@@ -101,6 +121,20 @@ export default function ItemDetailsPage() {
 
   const images = item.images || [];
   const activeImage = images[activeImgIdx] ? resolveImageUrl(images[activeImgIdx]) : '';
+  const expiry = getExpiryStatus(item.expiresAt, item.status);
+
+  const handleRenew = async () => {
+    try {
+      setActionLoading(true);
+      const res = await itemService.renewItem(item._id);
+      toast.success(res.message);
+      loadItem();
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+    } finally {
+      setActionLoading(false);
+    }
+  };
 
   const handleBookmark = async () => {
     if (!isAuthenticated) {
@@ -167,6 +201,22 @@ export default function ItemDetailsPage() {
         </button>
 
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setQrModalOpen(true)}
+            className="btn-secondary px-3 py-2 text-xs"
+          >
+            <QrCode className="h-3.5 w-3.5 text-[#4F46E5]" />
+            QR Code
+          </button>
+          <button
+            type="button"
+            onClick={() => setPosterModalOpen(true)}
+            className="btn-secondary px-3 py-2 text-xs"
+          >
+            <Printer className="h-3.5 w-3.5 text-[#2563EB]" />
+            Print Poster
+          </button>
           <button type="button" onClick={handleCopyLink} className="btn-secondary px-3 py-2 text-xs">
             <Share2 className="h-3.5 w-3.5" />
             Share
@@ -181,6 +231,23 @@ export default function ItemDetailsPage() {
             <Bookmark className={`h-3.5 w-3.5 ${isBookmarked ? 'fill-current' : ''}`} />
             {isBookmarked ? 'Saved' : 'Bookmark'}
           </button>
+          {!isOwner && (
+            <button
+              type="button"
+              onClick={() => {
+                if (!isAuthenticated) {
+                  toast('Please sign in to report a listing concern.');
+                  navigate('/login');
+                  return;
+                }
+                setFlagModalOpen(true);
+              }}
+              title="Report inappropriate or spam listing"
+              className="btn-secondary px-2.5 py-2 text-xs text-rose-600 dark:text-rose-400"
+            >
+              <Flag className="h-3.5 w-3.5" />
+            </button>
+          )}
         </div>
       </div>
 
@@ -236,6 +303,17 @@ export default function ItemDetailsPage() {
               <Badge variant={item.type} />
               <Badge variant={item.status} />
               <Badge variant={item.approvalStatus} />
+              {item.status !== 'returned' && (
+                <span
+                  className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
+                    expiry.isExpiringSoon
+                      ? 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-500/30 dark:bg-amber-950/50 dark:text-amber-200'
+                      : 'border-slate-200 bg-slate-50 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
+                  }`}
+                >
+                  <Clock className="h-3 w-3" /> {expiry.label}
+                </span>
+              )}
               <span className="ml-auto inline-flex items-center gap-1 text-xs text-slate-400">
                 <Eye className="h-3.5 w-3.5" /> {item.viewsCount} views
               </span>
@@ -305,12 +383,7 @@ export default function ItemDetailsPage() {
             {/* Reporter Card */}
             <div className="mt-5 flex items-center justify-between gap-4 rounded-xl border border-slate-200/80 p-3.5 dark:border-slate-800">
               <div className="flex items-center gap-3">
-                <div
-                  className="flex h-10 w-10 items-center justify-center rounded-xl text-xs font-bold text-white"
-                  style={{ backgroundColor: item.reportedBy?.avatarColor || '#4F46E5' }}
-                >
-                  {getInitials(item.reportedBy?.name)}
-                </div>
+                <Avatar user={item.reportedBy} size="md" />
                 <div>
                   <p className="text-sm font-bold text-slate-900 dark:text-white">
                     {item.reportedBy?.name}
@@ -369,6 +442,17 @@ export default function ItemDetailsPage() {
                   {item.status !== 'returned' && (
                     <button
                       type="button"
+                      onClick={handleRenew}
+                      disabled={actionLoading}
+                      className="btn-secondary text-xs text-[#4F46E5]"
+                    >
+                      <RefreshCw className="h-3.5 w-3.5" />
+                      Renew (+30d)
+                    </button>
+                  )}
+                  {item.status !== 'returned' && (
+                    <button
+                      type="button"
                       onClick={() => setReturnDialogOpen(true)}
                       className="btn-emerald text-xs"
                     >
@@ -402,6 +486,24 @@ export default function ItemDetailsPage() {
           loadItem();
           refreshUser();
         }}
+      />
+
+      <ItemQrModal
+        isOpen={qrModalOpen}
+        onClose={() => setQrModalOpen(false)}
+        item={item}
+      />
+
+      <PrintablePosterModal
+        isOpen={posterModalOpen}
+        onClose={() => setPosterModalOpen(false)}
+        item={item}
+      />
+
+      <FlagItemModal
+        isOpen={flagModalOpen}
+        onClose={() => setFlagModalOpen(false)}
+        item={item}
       />
 
       <ConfirmDialog
