@@ -1,6 +1,8 @@
 import { body, validationResult } from 'express-validator';
 import {
   CAMPUS_LOCATIONS,
+  FEEDBACK_TYPES,
+  FLAG_REASONS,
   ITEM_CATEGORIES,
   ITEM_TYPES,
 } from '../config/constants.js';
@@ -153,5 +155,54 @@ export const claimValidation = [
     .trim()
     .isLength({ max: 20 })
     .withMessage('Contact phone cannot exceed 20 characters'),
+  handleValidationErrors,
+];
+
+export const feedbackValidation = [
+  body('name')
+    .trim()
+    .isLength({ min: 2, max: 80 })
+    .withMessage('Name must be between 2 and 80 characters'),
+  body('email')
+    .trim()
+    .isEmail()
+    .withMessage('Please enter a valid contact email')
+    .normalizeEmail(),
+  body('type')
+    .optional()
+    .isIn(FEEDBACK_TYPES)
+    .withMessage('Invalid feedback category'),
+  body('rating')
+    .optional()
+    .isInt({ min: 1, max: 5 })
+    .withMessage('Rating must be between 1 and 5'),
+  body('subject')
+    .trim()
+    .isLength({ min: 3, max: 120 })
+    .withMessage('Subject must be between 3 and 120 characters'),
+  body('message')
+    .trim()
+    .isLength({ min: 10, max: 1500 })
+    .withMessage('Feedback message must be between 10 and 1500 characters'),
+  handleValidationErrors,
+];
+
+export const flagListingValidation = [
+  body('reason')
+    .isIn(FLAG_REASONS)
+    .withMessage('Please select a valid reporting reason'),
+  body('details')
+    .optional({ checkFalsy: true })
+    .trim()
+    .isLength({ max: 500 })
+    .withMessage('Additional details cannot exceed 500 characters'),
+  handleValidationErrors,
+];
+
+export const savedSearchValidation = [
+  body('name')
+    .trim()
+    .isLength({ min: 2, max: 60 })
+    .withMessage('Saved search label must be between 2 and 60 characters'),
   handleValidationErrors,
 ];
