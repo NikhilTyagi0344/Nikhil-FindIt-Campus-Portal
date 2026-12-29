@@ -36,6 +36,7 @@ function AppRoutes() {
     <>
       <Toaster
         position="top-right"
+        containerStyle={{ top: 74 }}
         toastOptions={{
           duration: 3500,
           style: {
